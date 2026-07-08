@@ -126,7 +126,7 @@ namespace MSA_Client.Views
                 OperatorCountBox.TextChanged += AppraiserCount_Changed;
                 UpdateAppraisersConfigList();
             }
-            else // GRR studies
+            else // GRR studies testy
             {
                 OperatorCountBox.Text = "3";
                 PartCountBox.Text = "10";
