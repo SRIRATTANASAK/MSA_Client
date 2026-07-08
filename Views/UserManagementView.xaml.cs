@@ -171,4 +171,13 @@ public partial class UserManagementView : UserControl
             }
         }
     }
+
+    private void ClearDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new ClearDatabaseWindow
+        {
+            Owner = Window.GetWindow(this)
+        };
+        win.ShowDialog();
+    }
 }

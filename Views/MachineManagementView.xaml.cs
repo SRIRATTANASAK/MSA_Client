@@ -94,7 +94,7 @@ namespace MSA_Client.Views
                 return;
 
             int inserted = 0;
-            int updated = 0; // ตามกติกาใหม่ = 0
+            int skippedMissingInfo = 0;
             var duplicatedCodes = new List<string>();
 
             try
@@ -108,11 +108,40 @@ namespace MSA_Client.Views
                     return;
                 }
 
+                int codeCol = -1;
+                int nameCol = -1;
+                int typeCol = -1;
+                int dataTypeCol = -1;
+                int locationCol = -1;
+                int activeCol = -1;
+
+                for (int col = 1; col <= sheet.Dimension.End.Column; col++)
+                {
+                    string header = sheet.Cells[1, col].Text.Trim().ToLower();
+                    if (header == "machinecode" || header == "machine code" || header == "code") codeCol = col;
+                    else if (header == "machinename" || header == "machine name" || header == "name") nameCol = col;
+                    else if (header == "machinetype" || header == "machine type" || header == "type") typeCol = col;
+                    else if (header == "datatype" || header == "data type") dataTypeCol = col;
+                    else if (header == "location") locationCol = col;
+                    else if (header == "isactive" || header == "active") activeCol = col;
+                }
+
+                if (codeCol == -1 || nameCol == -1)
+                {
+                    MessageBox.Show("ไม่สามารถ Import ได้เนื่องจากไม่พบคอลัมน์สำคัญ (Machine Code หรือ Machine Name) ในไฟล์ Excel", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
                 for (int row = 2; row <= sheet.Dimension.End.Row; row++)
                 {
-                    string machineCode = sheet.Cells[row, 1].Text.Trim();
-                    if (string.IsNullOrWhiteSpace(machineCode))
+                    string machineCode = sheet.Cells[row, codeCol].Text.Trim();
+                    string machineName = sheet.Cells[row, nameCol].Text.Trim();
+
+                    if (string.IsNullOrWhiteSpace(machineCode) || string.IsNullOrWhiteSpace(machineName))
+                    {
+                        skippedMissingInfo++;
                         continue;
+                    }
 
                     bool exists = await _auth.IsMachineCodeExistsAsync(machineCode);
 
@@ -122,14 +151,43 @@ namespace MSA_Client.Views
                         continue;
                     }
 
+                    string? machineType = (typeCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, typeCol].Text))
+                        ? sheet.Cells[row, typeCol].Text.Trim()
+                        : null;
+
+                    string? location = (locationCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, locationCol].Text))
+                        ? sheet.Cells[row, locationCol].Text.Trim()
+                        : null;
+
+                    bool isVariable = true;
+                    if (dataTypeCol != -1)
+                    {
+                        string dtText = sheet.Cells[row, dataTypeCol].Text.Trim().ToLower();
+                        if (dtText == "attribute")
+                        {
+                            isVariable = false;
+                        }
+                    }
+
+                    bool isActive = true;
+                    if (activeCol != -1)
+                    {
+                        string activeText = sheet.Cells[row, activeCol].Text.Trim().ToUpper();
+                        if (activeText == "FALSE")
+                        {
+                            isActive = false;
+                        }
+                    }
+
                     var machine = new Machine
                     {
                         MachineId = Guid.NewGuid(),
                         MachineCode = machineCode,
-                        MachineName = sheet.Cells[row, 2].Text.Trim(),
-                        MachineType = sheet.Cells[row, 3].Text.Trim(),
-                        Location = sheet.Cells[row, 4].Text.Trim(),
-                        IsActive = sheet.Cells[row, 5].Text.Trim().ToUpper() == "TRUE"
+                        MachineName = machineName,
+                        MachineType = machineType,
+                        Location = location,
+                        IsVariable = isVariable,
+                        IsActive = isActive
                     };
 
                     await _auth.CreateMachineAsync(machine);
@@ -139,7 +197,10 @@ namespace MSA_Client.Views
                 var sb = new StringBuilder();
                 sb.AppendLine("📥 Import เสร็จสิ้น\n");
                 sb.AppendLine($"✅ เพิ่มใหม่: {inserted} รายการ");
-                sb.AppendLine($"🔁 Update: {updated} รายการ");
+                if (skippedMissingInfo > 0)
+                {
+                    sb.AppendLine($"⚠️ ข้ามเนื่องจากข้อมูลสำคัญว่าง (Machine Code/Name): {skippedMissingInfo} รายการ");
+                }
 
                 if (duplicatedCodes.Count > 0)
                 {
@@ -185,8 +246,9 @@ namespace MSA_Client.Views
             sheet.Cells[1, 1].Value = "MachineCode";
             sheet.Cells[1, 2].Value = "MachineName";
             sheet.Cells[1, 3].Value = "MachineType";
-            sheet.Cells[1, 4].Value = "Location";
-            sheet.Cells[1, 5].Value = "IsActive";
+            sheet.Cells[1, 4].Value = "DataType";
+            sheet.Cells[1, 5].Value = "Location";
+            sheet.Cells[1, 6].Value = "IsActive";
 
             int row = 2;
             foreach (var m in machines)
@@ -194,8 +256,9 @@ namespace MSA_Client.Views
                 sheet.Cells[row, 1].Value = m.MachineCode;
                 sheet.Cells[row, 2].Value = m.MachineName;
                 sheet.Cells[row, 3].Value = m.MachineType;
-                sheet.Cells[row, 4].Value = m.Location;
-                sheet.Cells[row, 5].Value = m.IsActive ? "TRUE" : "FALSE";
+                sheet.Cells[row, 4].Value = m.DataTypeDisplay;
+                sheet.Cells[row, 5].Value = m.Location;
+                sheet.Cells[row, 6].Value = m.IsActive ? "TRUE" : "FALSE";
                 row++;
             }
 

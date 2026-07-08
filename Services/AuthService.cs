@@ -1244,4 +1244,85 @@ public class AuthService
             throw;
         }
     }
+
+    public async Task ClearDatabaseTablesAsync(bool clearMachine, bool clearProcess, bool clearParameter, bool clearMapping)
+    {
+        await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+        try
+        {
+            // 1) Delete studies if clearing Machine, Process, or Parameter
+            if (clearMachine || clearProcess || clearParameter)
+            {
+                string filter = "";
+                if (clearMachine) filter += "machine_id is not null";
+                if (clearProcess) { if (filter != "") filter += " or "; filter += "process_id is not null"; }
+                if (clearParameter) { if (filter != "") filter += " or "; filter += "parameter_id is not null"; }
+
+                if (filter != "")
+                {
+                    // Since study_measurements, study_stability_data, and study_operators have CASCADE constraints or cascade delete can be triggered manually:
+                    // Let's manually clean up child data of matching studies first.
+                    var matchingStudyIds = await conn.QueryAsync<Guid>($"select study_id from msa.studies where {filter}", null, tx);
+                    foreach (var sId in matchingStudyIds)
+                    {
+                        await conn.ExecuteAsync("delete from msa.study_measurements where study_id = @sId", new { sId }, tx);
+                        await conn.ExecuteAsync("delete from msa.study_stability_data where study_id = @sId", new { sId }, tx);
+                        await conn.ExecuteAsync("delete from msa.study_operators where study_id = @sId", new { sId }, tx);
+                    }
+                    await conn.ExecuteAsync($"delete from msa.studies where {filter}", null, tx);
+                }
+            }
+
+            // 2) Control Process Parameters (Mapping)
+            if (clearMapping || clearMachine || clearProcess || clearParameter)
+            {
+                string filter = "";
+                if (clearMapping)
+                {
+                    filter = "1=1";
+                }
+                else
+                {
+                    if (clearMachine) filter += "control_id in (select control_id from msa.control_numbers)";
+                    if (clearProcess) { if (filter != "") filter += " or "; filter += "process_id is not null"; }
+                    if (clearParameter) { if (filter != "") filter += " or "; filter += "parameter_id is not null"; }
+                }
+
+                if (filter != "")
+                {
+                    await conn.ExecuteAsync($"delete from msa.control_process_parameters where {filter}", null, tx);
+                }
+            }
+
+            // 3) Control Numbers & Machines
+            if (clearMachine)
+            {
+                await conn.ExecuteAsync("delete from msa.control_numbers", null, tx);
+                await conn.ExecuteAsync("delete from msa.machines", null, tx);
+            }
+
+            // 4) Processes
+            if (clearProcess)
+            {
+                await conn.ExecuteAsync("delete from msa.user_process_permission", null, tx);
+                await conn.ExecuteAsync("delete from msa.processes", null, tx);
+            }
+
+            // 5) Parameters
+            if (clearParameter)
+            {
+                await conn.ExecuteAsync("delete from msa.parameters", null, tx);
+            }
+
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+    }
 }
+

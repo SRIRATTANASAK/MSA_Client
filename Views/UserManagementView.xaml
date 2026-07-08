@@ -45,6 +45,13 @@
             <Button Content="🖼 Change Background"
                     Margin="0,0,16,0"
                     Click="ChangeBackground_Click"/>
+
+            <Button Content="🧹 Clear Database"
+                    Margin="0,0,16,0"
+                    Click="ClearDatabase_Click"
+                    Background="#D9534F"
+                    Foreground="White"
+                    FontWeight="Bold"/>
         </StackPanel>
        
 

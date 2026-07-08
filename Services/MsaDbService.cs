@@ -82,7 +82,7 @@ namespace MSA_Client.Services
 
                         int subgroupNo = Convert.ToInt32(row["Subgroup_No"]);
                         DateTime sampleTime = Convert.ToDateTime(row["Sample_Time"]);
-                        string subgroupComment = (dataTable.Columns.Contains("Comment") && row["Comment"] != DBNull.Value) ? row["Comment"].ToString() : null;
+                        string? subgroupComment = (dataTable.Columns.Contains("Comment") && row["Comment"] != DBNull.Value) ? row["Comment"].ToString() : null;
 
                         for (int t = 1; t <= n; t++)
                         {

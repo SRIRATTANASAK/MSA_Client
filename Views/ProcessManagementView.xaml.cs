@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -131,29 +132,114 @@ namespace MSA_Client.Views
             if (dialog.ShowDialog() != true)
                 return;
 
-            using var package = new ExcelPackage(new FileInfo(dialog.FileName));
-            var sheet = package.Workbook.Worksheets[0];
+            int inserted = 0;
+            int skippedMissingInfo = 0;
+            int skippedDuplicates = 0;
+            var duplicatedCodes = new List<string>();
 
-            for (int row = 2; row <= sheet.Dimension.End.Row; row++)
+            try
             {
-                string code = sheet.Cells[row, 1].Text.Trim();
-                string name = sheet.Cells[row, 2].Text.Trim();
+                using var package = new ExcelPackage(new FileInfo(dialog.FileName));
+                var sheet = package.Workbook.Worksheets[0];
 
-                if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
-                    continue;
-
-                var p = new Process
+                if (sheet.Dimension == null)
                 {
-                    ProcessId = Guid.NewGuid(),
-                    ProcessCode = code,
-                    ProcessName = name,
-                    MachineId = Guid.Empty
-                };
+                    MessageBox.Show("ไฟล์ Excel ว่าง");
+                    return;
+                }
 
-                await _auth.CreateProcessAsync(p);
+                int codeCol = -1;
+                int nameCol = -1;
+                int remarkCol = -1;
+                int activeCol = -1;
+
+                for (int col = 1; col <= sheet.Dimension.End.Column; col++)
+                {
+                    string header = sheet.Cells[1, col].Text.Trim().ToLower();
+                    if (header == "processcode" || header == "process code" || header == "code") codeCol = col;
+                    else if (header == "processname" || header == "process name" || header == "name") nameCol = col;
+                    else if (header == "remark" || header == "remarks" || header == "description") remarkCol = col;
+                    else if (header == "isactive" || header == "active") activeCol = col;
+                }
+
+                if (codeCol == -1 || nameCol == -1)
+                {
+                    MessageBox.Show("ไม่สามารถ Import ได้เนื่องจากไม่พบคอลัมน์สำคัญ (Process Code หรือ Process Name) ในไฟล์ Excel", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                for (int row = 2; row <= sheet.Dimension.End.Row; row++)
+                {
+                    string code = sheet.Cells[row, codeCol].Text.Trim();
+                    string name = sheet.Cells[row, nameCol].Text.Trim();
+
+                    if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+                    {
+                        skippedMissingInfo++;
+                        continue;
+                    }
+
+                    bool exists = await _auth.IsProcessCodeExistsAsync(Guid.Empty, code);
+                    if (exists)
+                    {
+                        skippedDuplicates++;
+                        duplicatedCodes.Add(code);
+                        continue;
+                    }
+
+                    string? remark = (remarkCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, remarkCol].Text))
+                        ? sheet.Cells[row, remarkCol].Text.Trim()
+                        : null;
+
+                    bool isActive = true;
+                    if (activeCol != -1)
+                    {
+                        string activeText = sheet.Cells[row, activeCol].Text.Trim().ToUpper();
+                        if (activeText == "FALSE")
+                        {
+                            isActive = false;
+                        }
+                    }
+
+                    var p = new Process
+                    {
+                        ProcessId = Guid.NewGuid(),
+                        ProcessCode = code,
+                        ProcessName = name,
+                        Remark = remark,
+                        IsActive = isActive,
+                        MachineId = Guid.Empty
+                    };
+
+                    await _auth.CreateProcessAsync(p);
+                    inserted++;
+                }
+
+                var sb = new StringBuilder();
+                sb.AppendLine("📥 Import เสร็จสิ้น\n");
+                sb.AppendLine($"✅ เพิ่มใหม่: {inserted} รายการ");
+                if (skippedMissingInfo > 0)
+                {
+                    sb.AppendLine($"⚠️ ข้ามเนื่องจากข้อมูลสำคัญว่าง (Process Code/Name): {skippedMissingInfo} รายการ");
+                }
+                if (skippedDuplicates > 0)
+                {
+                    sb.AppendLine($"🔁 ข้ามรหัสที่ซ้ำ: {skippedDuplicates} รายการ");
+                }
+
+                MessageBox.Show(
+                    sb.ToString(),
+                    "Import Result",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information
+                );
+
+                LoadProcesses();
             }
-
-            LoadProcesses();
+            catch (Exception ex)
+            {
+                MessageBox.Show("Import Error: " + ex.Message);
+            }
         }
 
         // ✅ Export

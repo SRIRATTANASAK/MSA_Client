@@ -4309,7 +4309,7 @@ namespace MSA_Client.Views
                     );
                 }
 
-                string studyComment = (_studyType == "Stability Study") ? null : TxtComment.Text;
+                string? studyComment = (_studyType == "Stability Study") ? null : TxtComment.Text;
                 await MsaDbService.SaveStudyAsync(
                     _studyType,
                     _dataTable,

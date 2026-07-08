@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -132,6 +133,11 @@ namespace MSA_Client.Views
             if (dialog.ShowDialog() != true)
                 return;
 
+            int inserted = 0;
+            int skippedMissingInfo = 0;
+            int skippedDuplicates = 0;
+            var duplicatedCodes = new List<string>();
+
             try
             {
                 using var package = new ExcelPackage(new FileInfo(dialog.FileName));
@@ -143,15 +149,64 @@ namespace MSA_Client.Views
                     return;
                 }
 
+                int codeCol = -1;
+                int nameCol = -1;
+                int unitCol = -1;
+                int remarkCol = -1;
+                int activeCol = -1;
+
+                for (int col = 1; col <= sheet.Dimension.End.Column; col++)
+                {
+                    string header = sheet.Cells[1, col].Text.Trim().ToLower();
+                    if (header == "parametercode" || header == "parameter code" || header == "code") codeCol = col;
+                    else if (header == "parametername" || header == "parameter name" || header == "name") nameCol = col;
+                    else if (header == "unit" || header == "measurementunit" || header == "measurement unit") unitCol = col;
+                    else if (header == "remark" || header == "remarks" || header == "description") remarkCol = col;
+                    else if (header == "isactive" || header == "active") activeCol = col;
+                }
+
+                if (codeCol == -1 || nameCol == -1)
+                {
+                    MessageBox.Show("ไม่สามารถ Import ได้เนื่องจากไม่พบคอลัมน์สำคัญ (Parameter Code หรือ Parameter Name) ในไฟล์ Excel", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
                 for (int row = 2; row <= sheet.Dimension.End.Row; row++)
                 {
-                    string code = sheet.Cells[row, 1].Text.Trim();
-                    string name = sheet.Cells[row, 2].Text.Trim();
-                    string unit = sheet.Cells[row, 3].Text.Trim();
-                    string remark = sheet.Cells[row, 4].Text.Trim();
+                    string code = sheet.Cells[row, codeCol].Text.Trim();
+                    string name = sheet.Cells[row, nameCol].Text.Trim();
 
                     if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+                    {
+                        skippedMissingInfo++;
                         continue;
+                    }
+
+                    bool exists = await _auth.IsParameterCodeExistsAsync(Guid.Empty, code);
+                    if (exists)
+                    {
+                        skippedDuplicates++;
+                        duplicatedCodes.Add(code);
+                        continue;
+                    }
+
+                    string? unit = (unitCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, unitCol].Text))
+                        ? sheet.Cells[row, unitCol].Text.Trim()
+                        : null;
+
+                    string? remark = (remarkCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, remarkCol].Text))
+                        ? sheet.Cells[row, remarkCol].Text.Trim()
+                        : null;
+
+                    bool isActive = true;
+                    if (activeCol != -1)
+                    {
+                        string activeText = sheet.Cells[row, activeCol].Text.Trim().ToUpper();
+                        if (activeText == "FALSE")
+                        {
+                            isActive = false;
+                        }
+                    }
 
                     var parameter = new Parameter
                     {
@@ -161,13 +216,32 @@ namespace MSA_Client.Views
                         MeasurementUnit = unit,
                         Remark = remark,
                         ProcessId = Guid.Empty,
-                        IsActive = true
+                        IsActive = isActive
                     };
 
                     await _auth.CreateParameterAsync(parameter);
+                    inserted++;
                 }
 
-                MessageBox.Show("Import สำเร็จ");
+                var sb = new StringBuilder();
+                sb.AppendLine("📥 Import เสร็จสิ้น\n");
+                sb.AppendLine($"✅ เพิ่มใหม่: {inserted} รายการ");
+                if (skippedMissingInfo > 0)
+                {
+                    sb.AppendLine($"⚠️ ข้ามเนื่องจากข้อมูลสำคัญว่าง (Parameter Code/Name): {skippedMissingInfo} รายการ");
+                }
+                if (skippedDuplicates > 0)
+                {
+                    sb.AppendLine($"🔁 ข้ามรหัสที่ซ้ำ: {skippedDuplicates} รายการ");
+                }
+
+                MessageBox.Show(
+                    sb.ToString(),
+                    "Import Result",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information
+                );
+
                 LoadParameters();
             }
             catch (Exception ex)
