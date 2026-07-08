@@ -1,0 +1,76 @@
+<Window x:Class="MSA_Client.Views.ParameterEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Parameter"
+        Height="380"
+        Width="420"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Code -->
+            <RowDefinition Height="Auto"/>
+            <!-- Name -->
+            <RowDefinition Height="Auto"/>
+            <!-- Unit -->
+            <RowDefinition Height="Auto"/>
+            <!-- Remark -->
+            <RowDefinition Height="Auto"/>
+            <!-- Active -->
+            <RowDefinition Height="Auto"/>
+            <!-- Buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- Code -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="Parameter Code"/>
+            <TextBox x:Name="ParameterCodeBox"
+                     TextChanged="Input_Changed"/>
+        </StackPanel>
+
+        <!-- Name -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,8">
+            <TextBlock Text="Parameter Name"/>
+            <TextBox x:Name="ParameterNameBox"
+                     TextChanged="Input_Changed"/>
+        </StackPanel>
+
+        <!-- Measurement Unit -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock Text="Measurement Unit"/>
+            <TextBox x:Name="MeasurementUnitBox"/>
+        </StackPanel>
+
+        <!-- Remark -->
+        <StackPanel Grid.Row="3" Margin="0,0,0,8">
+            <TextBlock Text="Remark"/>
+            <TextBox x:Name="RemarkBox"
+                     Height="60"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Active -->
+        <CheckBox x:Name="IsActiveCheckBox"
+                  Grid.Row="4"
+                  Content="Active"
+                  Margin="0,8,0,8"/>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="5"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button x:Name="SaveButton"
+                    Content="Save"
+                    Width="80"
+                    Margin="0,0,8,0"
+                    Click="Save_Click"
+                    IsEnabled="False"/>
+            <Button Content="Cancel"
+                    Width="80"
+                    Click="Cancel_Click"/>
+        </StackPanel>
+
+    </Grid>
+</Window>

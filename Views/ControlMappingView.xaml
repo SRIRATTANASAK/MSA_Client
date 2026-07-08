@@ -1,0 +1,262 @@
+<UserControl x:Class="MSA_Client.Views.ControlMappingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="White" d:DesignWidth="1052.097"
+             x:Name="self">
+
+    <Grid HorizontalAlignment="Stretch">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Header -->
+            <RowDefinition Height="Auto"/>
+            <!-- Filters -->
+            <RowDefinition Height="Auto"/>
+            <!-- Context -->
+            <RowDefinition Height="*"/>
+            <!-- DataGrid -->
+        </Grid.RowDefinitions>
+
+        <!-- ================= Header ================= -->
+        <TextBlock Grid.Row="0"
+                   Text="Control Mapping"
+                   FontSize="20"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,6"/>
+
+        <!-- ================= Filters ================= -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+
+            <!-- 5 แถว: Label1 / Control1 / Label2 / Control2 / Buttons -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/> <!-- Machine / GRR or Attribute Due -->
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/> <!-- Control No / Linearity Due -->
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/> <!-- Process / Stability Due -->
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/> <!-- Parameter -->
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== Labels Row 1 ===== -->
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Machine" FontSize="12" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="Control No" FontSize="12" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="0" Grid.Column="4" Text="Process" FontSize="12" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="0" Grid.Column="6" Text="Parameter" FontSize="12" Margin="0,0,0,4"/>
+
+            <!-- ===== Controls Row 1 ===== -->
+            <ComboBox Grid.Row="1" Grid.Column="0"
+              x:Name="MachineBox"
+              Style="{StaticResource MachineComboBoxStyle}"
+              SelectionChanged="MachineBox_SelectionChanged"
+              Margin="0,0,0,12"/>
+
+            <TextBox Grid.Row="1" Grid.Column="2"
+              x:Name="ControlBox"
+              Width="160"
+              BorderBrush="#D6E2F0"
+              BorderThickness="1"
+              Margin="0,0,0,12"/>
+
+            <ComboBox Grid.Row="1" Grid.Column="4"
+              x:Name="ProcessBox"
+              Style="{StaticResource ProcessComboBoxStyle}"
+              SelectionChanged="ProcessBox_SelectionChanged"
+              Margin="0,0,0,12"/>
+
+            <ComboBox Grid.Row="1" Grid.Column="6"
+              x:Name="ParameterBox"
+              Style="{StaticResource ParameterComboBoxStyle}"
+              SelectionChanged="ParameterBox_SelectionChanged"
+              Margin="0,0,0,12"/>
+
+            <!-- ===== Labels Row 2 ===== -->
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Data Type" FontSize="12" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GrrLabel" Text="GRR Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="AttributeLabel" Text="Attribute Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+            <TextBlock Grid.Row="2" Grid.Column="4" x:Name="LinearityLabel" Text="Linearity Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+            <TextBlock Grid.Row="2" Grid.Column="6" x:Name="StabilityLabel" Text="Stability Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+
+            <!-- ===== Controls Row 2 ===== -->
+            <ComboBox Grid.Row="3" Grid.Column="0"
+              x:Name="DataTypeBox"
+              Width="220"
+              Margin="0,0,0,12"
+              SelectionChanged="DataTypeBox_SelectionChanged">
+                <ComboBoxItem Content="-- Select Type --"/>
+                <ComboBoxItem Content="Variable"/>
+                <ComboBoxItem Content="Attribute"/>
+            </ComboBox>
+
+            <DatePicker Grid.Row="3" Grid.Column="2"
+              x:Name="NextDueDatePicker"
+              Width="220"
+              Margin="0,0,0,12"
+              Visibility="Collapsed"/>
+
+            <DatePicker Grid.Row="3" Grid.Column="2"
+              x:Name="AttributeDueDatePicker"
+              Width="220"
+              Margin="0,0,0,12"
+              Visibility="Collapsed"/>
+
+            <DatePicker Grid.Row="3" Grid.Column="4"
+              x:Name="LinearityDueDatePicker"
+              Width="220"
+              Margin="0,0,0,12"
+              Visibility="Collapsed"/>
+
+            <DatePicker Grid.Row="3" Grid.Column="6"
+              x:Name="StabilityDueDatePicker"
+              Width="220"
+              Margin="0,0,0,12"
+              Visibility="Collapsed"/>
+
+            <!-- ===== Buttons Row 3 ===== -->
+            <Button x:Name="AddMappingButton" Grid.Row="4" Grid.Column="0"
+              Content="➕ Add Mapping"
+              Style="{StaticResource AddButtonStyle}"
+              Width="160"
+              HorizontalAlignment="Left"
+              Click="AddMapping_Click"
+              Margin="0,0,0,6"/>
+
+            <Button x:Name="DeleteSelectedButton" Grid.Row="4" Grid.Column="2"
+              Content="🗑 Delete Selected"
+              Style="{StaticResource SecondaryButtonStyle}"
+              Width="220"
+              HorizontalAlignment="Left"
+              Click="DeleteSelected_Click"
+              Margin="0,0,0,6"/>
+        </Grid>
+
+        <!-- ================= Context ================= -->
+        <Border Grid.Row="2"
+                Padding="8"
+                Margin="0,0,0,6"
+                Background="#F2F6FA"
+                BorderBrush="#D6E2F0"
+                BorderThickness="1"
+                CornerRadius="4">
+
+            <TextBlock>
+                <Run Text="Control: "/>
+                <Run Text="{Binding SelectedItem.MachineCode, ElementName=MachineBox, Mode=OneWay}"
+                     FontWeight="SemiBold"/>
+                <Run Text="  |  Machine: "/>
+                <Run Text="{Binding SelectedItem.MachineCode, ElementName=MachineBox, Mode=OneWay}"
+                     FontWeight="SemiBold"/>
+                <Run Text=" - "/>
+                <Run Text="{Binding SelectedItem.MachineName, ElementName=MachineBox, Mode=OneWay}"
+                     FontWeight="SemiBold"/>
+                <Run Text="  |  Type: "/>
+                <Run Text="{Binding SelectedItem.DataTypeDisplay, ElementName=MachineBox, Mode=OneWay}"
+                     FontWeight="SemiBold"/>
+            </TextBlock>
+        </Border>
+
+        <!-- ================= DataGrid ================= -->
+        <DataGrid x:Name="MappingGrid"
+                  Grid.Row="3"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserSortColumns="True"
+                  IsReadOnly="False">
+
+            <DataGrid.Columns>
+                <!-- Checkbox column for multiple selection -->
+                <DataGridTemplateColumn Width="40" IsReadOnly="False" CanUserSort="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" 
+                                      HorizontalAlignment="Center" 
+                                      VerticalAlignment="Center"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="Process Name"
+                                    Binding="{Binding ProcessName}"
+                                    IsReadOnly="True"
+                                    Width="180"/>
+
+                <DataGridTextColumn Header="Parameter Name"
+                                    Binding="{Binding ParameterName}"
+                                    IsReadOnly="True"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="GRR Due"
+                                    Binding="{Binding GrrDueDisplay}"
+                                    SortMemberPath="NextDueDateGrr"
+                                    IsReadOnly="True"
+                                    Width="110"/>
+
+                <DataGridTextColumn Header="Linearity Due"
+                                    Binding="{Binding LinearityDueDisplay}"
+                                    SortMemberPath="NextDueDateLinearity"
+                                    IsReadOnly="True"
+                                    Width="110"/>
+
+                <DataGridTextColumn Header="Stability Due"
+                                    Binding="{Binding StabilityDueDisplay}"
+                                    SortMemberPath="NextDueDateStability"
+                                    IsReadOnly="True"
+                                    Width="110"/>
+
+                <DataGridTextColumn Header="Attribute Due"
+                                    Binding="{Binding AttributeDueDisplay}"
+                                    SortMemberPath="NextDueDateAttribute"
+                                    IsReadOnly="True"
+                                    Width="110"/>
+
+                <DataGridTemplateColumn Header="Status"
+                                        Width="100"
+                                        CanUserSort="True"
+                                        SortMemberPath="IsActive">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="Active"
+                                      IsChecked="{Binding IsActive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding IsAdmin, ElementName=self}"
+                                      Click="StatusCheckBox_Click"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn Header="Action"
+                                        Width="180"
+                                        IsReadOnly="True"
+                                        CanUserSort="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="✏ Edit"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Width="75"
+                                        Margin="0,0,6,0"
+                                        Click="EditMapping_Click"/>
+                                <Button Content="🗑 Delete"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Width="75"
+                                        Click="DeleteMapping_Click"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+    </Grid>
+</UserControl>

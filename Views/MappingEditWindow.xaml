@@ -1,0 +1,80 @@
+<Window x:Class="MSA_Client.Views.MappingEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit Control Mapping"
+        SizeToContent="Height"
+        Width="440"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Control No -->
+            <RowDefinition Height="Auto"/> <!-- Process -->
+            <RowDefinition Height="Auto"/> <!-- Parameter -->
+            <RowDefinition Height="Auto"/> <!-- Next Due Date -->
+            <RowDefinition Height="Auto"/> <!-- Status -->
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/> <!-- Buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- Control No -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Control No" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBox x:Name="ControlNoBox" IsReadOnly="True" Background="#F3F4F6"/>
+        </StackPanel>
+
+        <!-- Process -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <TextBlock Text="Process" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <ComboBox x:Name="ProcessBox" DisplayMemberPath="ProcessName" SelectedValuePath="ProcessId"/>
+        </StackPanel>
+
+        <!-- Parameter -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,10">
+            <TextBlock Text="Parameter" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <ComboBox x:Name="ParameterBox" DisplayMemberPath="ParameterName" SelectedValuePath="ParameterId"/>
+        </StackPanel>
+
+        <!-- Next Due Dates (Variable) -->
+        <StackPanel x:Name="VariableDuePanel" Grid.Row="3" Margin="0,0,0,10" Visibility="Collapsed">
+            <TextBlock Text="GRR Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="GrrDueDatePicker" Margin="0,0,0,8"/>
+
+            <TextBlock Text="Linearity Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="LinearityDueDatePicker" Margin="0,0,0,8"/>
+
+            <TextBlock Text="Stability Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="StabilityDueDatePicker" Margin="0,0,0,8"/>
+        </StackPanel>
+
+        <!-- Next Due Dates (Attribute) -->
+        <StackPanel x:Name="AttributeDuePanel" Grid.Row="3" Margin="0,0,0,10" Visibility="Collapsed">
+            <TextBlock Text="Attribute Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="AttributeDueDatePicker"/>
+        </StackPanel>
+
+        <!-- Status -->
+        <StackPanel Grid.Row="4" Margin="0,0,0,10">
+            <TextBlock Text="Status" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <CheckBox x:Name="IsActiveCheckBox" Content="Active" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="6"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button Content="Save"
+                    Width="90"
+                    Height="30"
+                    Margin="0,0,8,0"
+                    Style="{StaticResource AddButtonStyle}"
+                    Click="Save_Click"/>
+            <Button Content="Cancel"
+                    Width="90"
+                    Height="30"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Click="Cancel_Click"/>
+        </StackPanel>
+
+    </Grid>
+</Window>

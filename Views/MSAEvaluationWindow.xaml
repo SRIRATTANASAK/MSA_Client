@@ -1,0 +1,1067 @@
+<Window x:Class="MSA_Client.Views.MSAEvaluationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MSA_Client.Views"
+        Title="MSA Evaluation Template"
+        Height="700" Width="1000"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F6F9">
+
+    <Window.Resources>
+        <local:LinearityCellColorConverter x:Key="LinearityCellColorConverter"/>
+
+        <Style x:Key="AttributeResultCellStyle" TargetType="DataGridCell">
+            <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Style.Triggers>
+                <!-- Acceptable -->
+                <DataTrigger Binding="{Binding Result}" Value="Acceptable">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="#15803D"/> <!-- Bold green -->
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EffectivenessResult}" Value="Acceptable">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="#15803D"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MissResult}" Value="Acceptable">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="#15803D"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FalseAlarmResult}" Value="Acceptable">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="#15803D"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+
+                <!-- Marginally Acceptable / Marginal Acceptable -->
+                <DataTrigger Binding="{Binding Result}" Value="Marginally Acceptable">
+                    <Setter Property="Background" Value="#FEF9C3"/> <!-- Light yellow -->
+                    <Setter Property="Foreground" Value="#A16207"/> <!-- Bold dark yellow/gold -->
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Result}" Value="Marginal Acceptable">
+                    <Setter Property="Background" Value="#FEF9C3"/>
+                    <Setter Property="Foreground" Value="#A16207"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EffectivenessResult}" Value="Marginally Acceptable">
+                    <Setter Property="Background" Value="#FEF9C3"/>
+                    <Setter Property="Foreground" Value="#A16207"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MissResult}" Value="Marginally Acceptable">
+                    <Setter Property="Background" Value="#FEF9C3"/>
+                    <Setter Property="Foreground" Value="#A16207"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FalseAlarmResult}" Value="Marginally Acceptable">
+                    <Setter Property="Background" Value="#FEF9C3"/>
+                    <Setter Property="Foreground" Value="#A16207"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+
+                <!-- Unacceptable -->
+                <DataTrigger Binding="{Binding Result}" Value="Unacceptable">
+                    <Setter Property="Background" Value="#FEE2E2"/> <!-- Light red -->
+                    <Setter Property="Foreground" Value="#B91C1C"/> <!-- Bold dark red -->
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EffectivenessResult}" Value="Unacceptable">
+                    <Setter Property="Background" Value="#FEE2E2"/>
+                    <Setter Property="Foreground" Value="#B91C1C"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MissResult}" Value="Unacceptable">
+                    <Setter Property="Background" Value="#FEE2E2"/>
+                    <Setter Property="Foreground" Value="#B91C1C"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FalseAlarmResult}" Value="Unacceptable">
+                    <Setter Property="Background" Value="#FEE2E2"/>
+                    <Setter Property="Foreground" Value="#B91C1C"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        
+        <Style TargetType="DataGridCell">
+            <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <MultiBinding Converter="{StaticResource LinearityCellColorConverter}" ConverterParameter="Bg">
+                        <Binding RelativeSource="{RelativeSource Self}"/>
+                        <Binding Path="."/>
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Foreground">
+                <Setter.Value>
+                    <MultiBinding Converter="{StaticResource LinearityCellColorConverter}" ConverterParameter="Fg">
+                        <Binding RelativeSource="{RelativeSource Self}"/>
+                        <Binding Path="."/>
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#1E3A8A"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <!-- Study Summary Info -->
+            <RowDefinition Height="Auto"/>
+            <!-- Parameter Settings (Operators, Parts, Trials) -->
+            <RowDefinition Height="Auto"/>
+            <!-- Data Grid / Template Area -->
+            <RowDefinition Height="*"/>
+            <!-- Buttons -->
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1) Summary Info Banner -->
+        <Border Grid.Row="0" Background="#1E3A8A" CornerRadius="4" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="StudyTitleText" Text="MSA Evaluation" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock x:Name="StudyDetailsText" Text="Machine: - | Process: - | Parameter: -" Foreground="#CBD5E1" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="TimestampText" Text="Performdate: -" Foreground="White" FontSize="12" HorizontalAlignment="Right"/>
+                    <TextBlock x:Name="NextDueText" Text="Next Due: 12 Months" Foreground="#CBD5E1" FontSize="12" HorizontalAlignment="Right" Margin="0,2,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="DueDateText" Text="Due Date: -" Foreground="#CBD5E1" FontSize="12" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="NextDueDateText" Text="Next Due Date: -" Foreground="#CBD5E1" FontSize="12" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 2) Config Panel (Dimensions & Specs) -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="15,12" Margin="0,0,0,10">
+            <WrapPanel Orientation="Horizontal">
+                <!-- Group 1: Study Setup -->
+                <Border x:Name="StudySetupCard" Margin="0,0,20,8">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Study Parameters" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel x:Name="OperatorPanel" Margin="0,0,12,0">
+                                <TextBlock Text="Operators" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="OperatorCountBox" Text="3" Width="90" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                            <StackPanel x:Name="PartPanel" Margin="0,0,12,0">
+                                <TextBlock x:Name="PartPanelLabel" Text="Parts" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="PartCountBox" Text="10" Width="90" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TrialPanel">
+                                <TextBlock x:Name="TrialPanelLabel" Text="Trials" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="TrialCountBox" Text="3" Width="90" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Group 2: Specification Limits -->
+                <Border x:Name="SpecsCard" Margin="0,0,20,8">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Specification Limits" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Spec Type" FontSize="11" Foreground="#64748B"/>
+                                <ComboBox x:Name="SpecTypeBox" SelectedIndex="0" Width="140" Height="26" Margin="0,4,0,0" SelectionChanged="SpecTypeBox_SelectionChanged">
+                                    <ComboBoxItem Content="Two-sided"/>
+                                    <ComboBoxItem Content="One-sided Upper (USL)"/>
+                                    <ComboBoxItem Content="One-sided Lower (LSL)"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="USL" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="UslBox" Text="" Width="80" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="LSL" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="LslBox" Text="" Width="80" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,0">
+                                <TextBlock Text="Target (Optional)" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="TargetBox" Text="" Width="100" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Group 4: Appraiser Setup (Only visible for Attribute Agreement) -->
+                <Border x:Name="AppraisersCard" Margin="0,0,20,8" Visibility="Collapsed">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Appraisers Configuration" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <ScrollViewer MaxHeight="100" Width="360" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="AppraisersListPanel" Orientation="Vertical"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <!-- Group 5: Stability Metadata Configuration (Only visible for Stability Study) -->
+                <Border x:Name="StabilityMetadataCard" Margin="0,0,20,8" Visibility="Collapsed" Width="550">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Gauge &amp; Study Metadata" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <!-- Row 0 -->
+                            <StackPanel Grid.Row="0" Grid.Column="0">
+                                <TextBlock Text="Location" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaLocationBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="2">
+                                <TextBlock Text="Control Number" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaControlNoBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="4">
+                                <TextBlock Text="Gauge Desc" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaDescriptionBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="6">
+                                <TextBlock Text="Model" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaModelBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            
+                            <!-- Row 1 -->
+                            <StackPanel Grid.Row="1" Grid.Column="0">
+                                <TextBlock Text="Part Name" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaPartNameBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2">
+                                <TextBlock Text="Parameter" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaParameterBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="4">
+                                <TextBlock Text="MSA Owner" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaOwnerBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="6">
+                                <TextBlock Text="MSA Performer" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaPerformerBox" Height="24" Margin="0,2,0,4" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            
+                            <!-- Row 2 -->
+                            <StackPanel Grid.Row="2" Grid.Column="0">
+                                <TextBlock Text="Appraiser Name" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaAppraiserBox" Height="24" Margin="0,2,0,0" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="2">
+                                <TextBlock Text="Perform Date" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaPerformDateBox" Height="24" Margin="0,2,0,0" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="4">
+                                <TextBlock Text="Next Due Date" FontSize="10" Foreground="#64748B"/>
+                                <TextBox x:Name="MetaNextDueBox" Height="24" Margin="0,2,0,0" VerticalContentAlignment="Center" Padding="3,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Group 6: Stability Control Limits Configuration (Only visible for Stability Study) -->
+                <Border x:Name="StabilityLimitsCard" Margin="0,0,20,8" Visibility="Collapsed">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Control Limits Configuration" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Hist Xbar-bar" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="HistXbarbarBox" Text="" Width="85" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0" TextChanged="HistBox_TextChanged"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Hist R-bar" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="HistRbarBox" Text="" Width="85" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0" TextChanged="HistBox_TextChanged"/>
+                            </StackPanel>
+                            <StackPanel x:Name="HistTrialsPanel">
+                                <TextBlock Text="Hist Trials (n)" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="HistTrialsBox" Text="" Width="85" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtHistWarning" Text="" Foreground="Red" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Group 3: Process Median & Execution -->
+                <Border x:Name="ActionsCard" Margin="0,0,20,8">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text=" " FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel x:Name="ProcessMedianPanel" Margin="0,0,12,0">
+                                <TextBlock Text="Process Median" FontSize="11" Foreground="#64748B"/>
+                                <TextBox x:Name="MedianBox" Text="" Width="100" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
+                            </StackPanel>
+                            <Button x:Name="CalcMedianBtn" Content="Calc Median (25 Avg)" Width="135" Height="26" Click="CalcMedian_Click" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
+                            <Button x:Name="GenerateBtn" Content="Generate Template" Width="140" Height="26" Click="GenerateTemplate_Click" Style="{StaticResource AddButtonStyle}" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+ 
+                <!-- Group Comment: Comment (Visible for Gage R&R, Linearity & Bias, and Attribute Agreement) -->
+                <Border x:Name="CommentCard" Margin="0,0,20,8" Visibility="Collapsed">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="Comment" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TxtComment" Text="" Width="300" Height="68" Margin="0,4,0,0" VerticalContentAlignment="Top" Padding="5" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <!-- 3) Dynamic DataGrid / Template Area -->
+        <ScrollViewer Grid.Row="2" Margin="0,0,0,10"
+                      x:Name="DataScrollViewer"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      PreviewMouseDown="DataScrollViewer_PreviewMouseDown"
+                      PreviewMouseMove="DataScrollViewer_PreviewMouseMove"
+                      PreviewMouseUp="DataScrollViewer_PreviewMouseUp">
+            <StackPanel>
+                <DockPanel>
+                    <!-- Multi-level Column Headers -->
+                    <Grid x:Name="HeaderGrid" DockPanel.Dock="Top" Background="White">
+                        <!-- Row 0: Operator labels, Row 1: Trial/Range labels -->
+                        <!-- Built dynamically in code-behind via BuildCustomHeaders() -->
+                    </Grid>
+                     <!-- Data area -->
+                    <DataGrid x:Name="DataGridTemplate"
+                              AutoGenerateColumns="True"
+                              CanUserAddRows="False"
+                              CanUserSortColumns="False"
+                              CanUserResizeColumns="True"
+                              IsReadOnly="False"
+                              Background="White"
+                              BorderThickness="0"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="All">
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                <Setter Property="Background">
+                                    <Setter.Value>
+                                        <MultiBinding Converter="{StaticResource LinearityCellColorConverter}" ConverterParameter="Bg">
+                                            <Binding RelativeSource="{RelativeSource Self}"/>
+                                            <Binding Path="."/>
+                                        </MultiBinding>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter Property="Foreground">
+                                    <Setter.Value>
+                                        <MultiBinding Converter="{StaticResource LinearityCellColorConverter}" ConverterParameter="Fg">
+                                            <Binding RelativeSource="{RelativeSource Self}"/>
+                                            <Binding Path="."/>
+                                        </MultiBinding>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </DataGrid.CellStyle>
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="Foreground" Value="#1E3A8A"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                    </DataGrid>
+                </DockPanel>
+
+                <!-- Result Summary Card -->
+                <Border x:Name="ResultCard" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15" CornerRadius="6" Margin="0,10,0,0" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Calculation Results" FontWeight="Bold" FontSize="14" Foreground="#1E3A8A" Margin="0,0,0,10"/>
+
+                        <!-- Linearity & Bias Report Grid (Professional UI Table) -->
+                        <Grid x:Name="LinearityReportGrid" Visibility="Collapsed" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="100"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Table Header -->
+                            <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="#1E3A8A" Padding="8,4" CornerRadius="4,4,0,0">
+                                <TextBlock Text="Linearity Analysis (Regression Results)" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" Padding="6">
+                                <TextBlock Text="Source" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,1,1,1" Padding="6">
+                                <TextBlock Text="Coefficient" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="2" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,1,1,1" Padding="6">
+                                <TextBlock Text="t-Stat, |t|" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="3" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,1,1,1" Padding="6">
+                                <TextBlock Text="t-Critical" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="4" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,1,1,1" Padding="6">
+                                <TextBlock Text="p-value" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center"/>
+                            </Border>
+
+                            <!-- Row 2: Intercept -->
+                            <Border Grid.Row="2" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="y-Intercept (Bias)" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtInterceptCoef" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtInterceptTStat" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtInterceptTCrit" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border x:Name="BorderInterceptPVal" Grid.Row="2" Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtInterceptPVal" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <!-- Row 3: Slope -->
+                            <Border Grid.Row="3" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Slope (Linearity)" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtSlopeCoef" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="2" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtSlopeTStat" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="3" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtSlopeTCrit" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border x:Name="BorderSlopePVal" Grid.Row="3" Grid.Column="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtSlopePVal" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <!-- Row 4: Goodness of Fit -->
+                            <Border Grid.Row="4" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="#F8FAFC">
+                                <TextBlock Text="Goodness of Fit (R²)" FontWeight="Bold" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="4" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="#F8FAFC">
+                                <TextBlock x:Name="TxtRSquared" Text="-" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- EV Table (Professional UI Table) -->
+                        <Grid x:Name="LinearityEvGrid" Visibility="Collapsed" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="350"/>
+                                <ColumnDefinition Width="250"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Header -->
+                            <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="#1E3A8A" Padding="8,4" CornerRadius="4,4,0,0">
+                                <TextBlock Text="(B) %EV calculated based on Bias/Linearity data" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+
+                            <!-- Rows -->
+                            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Standard Deviation for Repeatability (s)" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtRepeatStdDev" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Border Grid.Row="2" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Specification Tolerance" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtSpecTolerance" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Border Grid.Row="3" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Total Variation" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtTotalVar" Text="-" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Border Grid.Row="4" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="%EV (Repeatability)" FontWeight="Bold" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="4" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White">
+                                <TextBlock x:Name="TxtPercentEV" Text="-" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- Acceptance Summary Grid (Professional UI Table) -->
+                        <Grid x:Name="LinearityAcceptGrid" Visibility="Collapsed" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="350"/>
+                                <ColumnDefinition Width="250"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Header -->
+                            <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="#1E3A8A" Padding="8,4" CornerRadius="4,4,0,0">
+                                <TextBlock Text="Acceptance Summary" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+
+                            <!-- Rows -->
+                            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="%EV Acceptable?" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White" x:Name="BorderAcceptEv">
+                                <TextBlock x:Name="TxtAcceptEv" Text="-" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Border Grid.Row="2" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Bias Analysis Results" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White" x:Name="BorderAcceptBias">
+                                <TextBlock x:Name="TxtAcceptBias" Text="-" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Border Grid.Row="3" Grid.Column="0" BorderBrush="#E2E8F0" BorderThickness="1,0,1,1" Padding="6" Background="White">
+                                <TextBlock Text="Linearity Analysis Results" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="1" BorderBrush="#E2E8F0" BorderThickness="0,0,1,1" Padding="6" Background="White" x:Name="BorderAcceptLinearity">
+                                <TextBlock x:Name="TxtAcceptLinearity" Text="-" FontWeight="Bold" FontSize="11" Foreground="#334155" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- Attribute MSA Report Card -->
+                        <StackPanel x:Name="AttributeReportPanel" Visibility="Collapsed" Margin="0,0,0,15">
+                            <TextBlock Text="Agreement Reports" FontWeight="Bold" FontSize="14" Foreground="#1E3A8A" Margin="0,10,0,10"/>
+                            <Grid Margin="0,0,0,15">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="15"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Agreement Within Each Appraiser" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,4"/>
+                                    <DataGrid x:Name="AttributeWithinGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Appraiser" Binding="{Binding Appraiser}" Width="150"/>
+                                            <DataGridTextColumn Header="Inspection" Binding="{Binding Inspection}" Width="90"/>
+                                            <DataGridTextColumn Header="# Match" Binding="{Binding Match}" Width="90"/>
+                                            <DataGridTextColumn Header="% Match" Binding="{Binding Percent, StringFormat=\{0:F2\}}" Width="90"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Agreement Within Each Appraiser vs Reference" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,4"/>
+                                    <DataGrid x:Name="AttributeWithinRefGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Appraiser" Binding="{Binding Appraiser}" Width="150"/>
+                                            <DataGridTextColumn Header="Inspection" Binding="{Binding Inspection}" Width="90"/>
+                                            <DataGridTextColumn Header="# Match" Binding="{Binding Match}" Width="90"/>
+                                            <DataGridTextColumn Header="% Match" Binding="{Binding Percent, StringFormat=\{0:F2\}}" Width="90"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Agreement Within and Between Appraisers" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,5,0,4"/>
+                            <DataGrid x:Name="AttributeBetweenGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Margin="0,0,0,15">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Agreement Type" Binding="{Binding Type}" Width="350"/>
+                                    <DataGridTextColumn Header="Total Inspection" Binding="{Binding Inspection}" Width="120"/>
+                                    <DataGridTextColumn Header="# Match" Binding="{Binding Match}" Width="100"/>
+                                    <DataGridTextColumn Header="% Match" Binding="{Binding Percent, StringFormat=\{0:F2\}}" Width="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="Kappa Agreement Statistics" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,10,0,5"/>
+                            <Grid Margin="0,0,0,15">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="15"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Kappa Index between Two Appraisers" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,4"/>
+                                    <DataGrid x:Name="AttributeKappaBetweenGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Appraisers" Binding="{Binding Between}" Width="200"/>
+                                            <DataGridTextColumn Header="Kappa" Binding="{Binding Kappa, StringFormat=\{0:F4\}}" Width="100"/>
+                                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" CellStyle="{StaticResource AttributeResultCellStyle}" Width="120"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Kappa Index vs Reference" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,4"/>
+                                    <DataGrid x:Name="AttributeKappaRefGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Appraiser" Binding="{Binding Between}" Width="200"/>
+                                            <DataGridTextColumn Header="Kappa" Binding="{Binding Kappa, StringFormat=\{0:F4\}}" Width="100"/>
+                                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" CellStyle="{StaticResource AttributeResultCellStyle}" Width="120"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Kappa Criteria Guidelines -->
+                            <Border BorderBrush="#E2E8F0" BorderThickness="1" Background="#F8FAFC" Padding="10" CornerRadius="6" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3*"/>
+                                        <ColumnDefinition Width="20"/>
+                                        <ColumnDefinition Width="2*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Table on Left -->
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Criteria Guidelines:" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,6" FontStyle="Italic"/>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="3*"/>
+                                                <ColumnDefinition Width="1*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Header -->
+                                            <Border Grid.Row="0" Grid.Column="0" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,0,1">
+                                                <TextBlock Text="Decision on Measurement System" FontWeight="Bold" FontSize="10" Foreground="#334155"/>
+                                            </Border>
+                                            <Border Grid.Row="0" Grid.Column="1" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,1,1">
+                                                <TextBlock Text="Kappa" FontWeight="Bold" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                            </Border>
+
+                                            <!-- Row 1 -->
+                                            <Border Grid.Row="1" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                                <TextBlock Text="Acceptable for the appraiser" FontSize="10" Foreground="#334155"/>
+                                            </Border>
+                                            <Border Grid.Row="1" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                                <TextBlock Text="≥ 0.75" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                            </Border>
+
+                                            <!-- Row 2 -->
+                                            <Border Grid.Row="2" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                                <TextBlock Text="Marginally acceptable for the appraiser - may need improvement" FontSize="10" Foreground="#334155"/>
+                                            </Border>
+                                            <Border Grid.Row="2" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                                <TextBlock Text="0.40 - 0.75" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                            </Border>
+
+                                            <!-- Row 3 -->
+                                            <Border Grid.Row="3" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                                <TextBlock Text="Unacceptable for the appraiser - needs improvement" FontSize="10" Foreground="#334155"/>
+                                            </Border>
+                                            <Border Grid.Row="3" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                                <TextBlock Text="&lt; 0.40" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Explanatory text on Right -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Agreement within Appraiser - Repeatability" FontSize="10" Foreground="#475569" Margin="0,2,0,2"/>
+                                        <TextBlock Text="Agreement between Appraisers - Reproducibility" FontSize="10" Foreground="#475569" Margin="0,2,0,2"/>
+                                        <TextBlock Text="Agreement with Reference - Accuracy" FontSize="10" Foreground="#475569" Margin="0,2,0,2"/>
+                                        <TextBlock Text="Kappa measures the degree of agreement" FontSize="10" Foreground="#475569" Margin="0,2,0,2" FontWeight="SemiBold"/>
+                                        <TextBlock Text="(Kappa = 1, all results matched)" FontSize="10" Foreground="#475569" Margin="0,2,0,2" FontStyle="Italic"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="Effectiveness Report" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,10,0,3"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="False alarm = reject a good part (Good Incorrect)" FontSize="10.5" Foreground="#475569" Margin="0,0,20,0" FontStyle="Italic"/>
+                                <TextBlock Text="Miss = accept a bad part (Bad Incorrect)" FontSize="10.5" Foreground="#475569" FontStyle="Italic"/>
+                            </StackPanel>
+                            
+                            <DataGrid x:Name="AttributeEffectivenessGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Margin="0,0,0,15">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Appraiser" Binding="{Binding Appraiser}" Width="150"/>
+                                    <DataGridTextColumn Header="Good Correct (1)" Binding="{Binding GoodCorrect}" Width="120"/>
+                                    <DataGridTextColumn Header="Bad Correct (2)" Binding="{Binding BadCorrect}" Width="120"/>
+                                    <DataGridTextColumn Header="Total Correct (3)" Binding="{Binding TotalCorrect}" Width="120"/>
+                                    <DataGridTextColumn Header="Miss (4)" Binding="{Binding Miss}" Width="100"/>
+                                    <DataGridTextColumn Header="False Alarms (5)" Binding="{Binding FalseAlarms}" Width="120"/>
+                                    <DataGridTextColumn Header="Grand Total (6)" Binding="{Binding GrandTotal}" Width="120"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="Effectiveness Summary" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,5,0,5"/>
+                            <DataGrid x:Name="AttributeEffectivenessSummaryGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Appraiser" Binding="{Binding Appraiser}" Width="180"/>
+                                    <DataGridTextColumn Header="Effectiveness" Binding="{Binding Effectiveness, StringFormat=\{0:F2\}%}" Width="100"/>
+                                    <DataGridTextColumn Header="Miss Rate" Binding="{Binding MissRate, StringFormat=\{0:F2\}%}" Width="100"/>
+                                    <DataGridTextColumn Header="False Alarm Rate" Binding="{Binding FalseAlarmRate, StringFormat=\{0:F2\}%}" Width="120"/>
+                                    <DataGridTextColumn Header="Effectiveness Result" Binding="{Binding EffectivenessResult}" CellStyle="{StaticResource AttributeResultCellStyle}" Width="160"/>
+                                    <DataGridTextColumn Header="Miss Result" Binding="{Binding MissResult}" CellStyle="{StaticResource AttributeResultCellStyle}" Width="160"/>
+                                    <DataGridTextColumn Header="False Alarm Result" Binding="{Binding FalseAlarmResult}" CellStyle="{StaticResource AttributeResultCellStyle}" Width="160"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Effectiveness Criteria Guidelines -->
+                            <Border BorderBrush="#E2E8F0" BorderThickness="1" Background="#F8FAFC" Padding="10" CornerRadius="6" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Criteria Guidelines" FontWeight="Bold" FontSize="11" Foreground="#1E3A8A" Margin="0,0,0,6" FontStyle="Italic"/>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="4*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Header -->
+                                        <Border Grid.Row="0" Grid.Column="0" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,0,1">
+                                            <TextBlock Text="Decision on Measurement System" FontWeight="Bold" FontSize="10" Foreground="#334155"/>
+                                        </Border>
+                                        <Border Grid.Row="0" Grid.Column="1" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,0,1">
+                                            <TextBlock Text="Effectiveness" FontWeight="Bold" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="0" Grid.Column="2" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,0,1">
+                                            <TextBlock Text="Miss Rate" FontWeight="Bold" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="0" Grid.Column="3" Background="#E2E8F0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,1,1,1">
+                                            <TextBlock Text="False Alarm Rate" FontWeight="Bold" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+
+                                        <!-- Row 1 -->
+                                        <Border Grid.Row="1" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="Acceptable for the appraiser" FontSize="10" Foreground="#334155"/>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="≥ 100%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="2" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="0%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="3" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                            <TextBlock Text="0%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+
+                                        <!-- Row 2 -->
+                                        <Border Grid.Row="2" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="Marginally acceptable for the appraiser - may need improvement" FontSize="10" Foreground="#334155"/>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="90% ≤ %Eff &lt; 100%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="2" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="2% ≤ %Miss &lt; 5%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="3" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                            <TextBlock Text="5% &lt; %False ≤ 10%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+
+                                        <!-- Row 3 -->
+                                        <Border Grid.Row="3" Grid.Column="0" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="Unacceptable for the appraiser - needs improvement" FontSize="10" Foreground="#334155"/>
+                                        </Border>
+                                        <Border Grid.Row="3" Grid.Column="1" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="%Eff &lt; 90%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="3" Grid.Column="2" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,0,1">
+                                            <TextBlock Text="%Miss &gt; 5%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Row="3" Grid.Column="3" Padding="5" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1">
+                                            <TextBlock Text="%False &gt; 10%" FontSize="10" Foreground="#334155" HorizontalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock x:Name="ResultSummaryText" Text="N/A" Margin="0,6,0,10" LineHeight="20" FontFamily="Courier New" FontSize="12" Foreground="#334155"/>
+
+                        <!-- ANOVA Table (Visible only for Gage R&R (ANOVA)) -->
+                        <Border x:Name="AnovaTableCard" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,15" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="AnovaTitleText" Text="Two-Way ANOVA Table With Interaction" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,0,0,5"/>
+                                <DataGrid x:Name="AnovaGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0" Margin="0,0,0,15">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="150"/>
+                                        <DataGridTextColumn Header="DF" Binding="{Binding DF}" Width="60"/>
+                                        <DataGridTextColumn Header="SS" Binding="{Binding SS, StringFormat=\{0:F4\}}" Width="100"/>
+                                        <DataGridTextColumn Header="MS" Binding="{Binding MS, StringFormat=\{0:F5\}}" Width="100"/>
+                                        <DataGridTextColumn Header="F" Binding="{Binding F}" Width="80"/>
+                                        <DataGridTextColumn Header="P" Binding="{Binding P}" Width="80"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock x:Name="AnovaTitleTextWithout" Text="Two-Way ANOVA Table Without Interaction" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,10,0,5"/>
+                                <DataGrid x:Name="AnovaGridWithout" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="150"/>
+                                        <DataGridTextColumn Header="DF" Binding="{Binding DF}" Width="60"/>
+                                        <DataGridTextColumn Header="SS" Binding="{Binding SS, StringFormat=\{0:F4\}}" Width="100"/>
+                                        <DataGridTextColumn Header="MS" Binding="{Binding MS, StringFormat=\{0:F5\}}" Width="100"/>
+                                        <DataGridTextColumn Header="F" Binding="{Binding F}" Width="80"/>
+                                        <DataGridTextColumn Header="P" Binding="{Binding P}" Width="80"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Graphical Summary -->
+                        <TextBlock Text="Graphical Summary" FontWeight="Bold" FontSize="14" Foreground="#1E3A8A" Margin="0,10,0,10"/>
+
+                        <!-- Linearity Plot (Visible only for Linearity & Bias Study) -->
+                        <Border x:Name="LinearityPlotCard" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Margin="0,0,0,15" Visibility="Collapsed">
+                            <DockPanel>
+                                <TextBlock Text="Linearity Analysis Graph" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                                <Canvas x:Name="LinearityCanvas" Height="300" Background="#FAFBFD" Margin="2"/>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Attribute MSA Charts (Visible only for Attribute Agreement) -->
+                        <Grid x:Name="AttributeChartsGrid" Visibility="Collapsed" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            
+                            <!-- Chart 1: Gauge Attribute Chart (Part Agreement) -->
+                            <Border Grid.Row="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Margin="0,0,0,15">
+                                <DockPanel>
+                                    <TextBlock Text="Gauge Attribute Chart (Part Agreement)" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                                    <Canvas x:Name="AttributePartCanvas" Height="220" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Chart 2: Appraiser Agreement vs Reference with 95% Confidence Intervals -->
+                            <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15">
+                                <DockPanel>
+                                    <TextBlock Text="Appraiser Agreement vs Reference (95% Confidence Intervals)" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                                    <Canvas x:Name="AttributeRaterCanvas" Height="250" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid x:Name="GrrChartsGrid" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="200"/>
+                                <RowDefinition Height="200"/>
+                                <RowDefinition Height="200"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="15"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Chart 1 -->
+                            <Border Grid.Row="0" Grid.Column="0" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="6">
+                                <Canvas x:Name="VariationComponentsCanvas" Background="#F3EFE3" Margin="2"/>
+                            </Border>
+
+                            <!-- Chart 2 -->
+                            <Border Grid.Row="0" Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <DockPanel>
+                                    <TextBlock Text="Measurement by Part" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="MeasurementByPartCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Chart 3 -->
+                            <Border Grid.Row="1" Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock Text="R Chart by Operator (Control Limits)" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="RChartCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Chart 4 -->
+                            <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock Text="Measurement by Operator" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="MeasurementByOperatorCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Chart 5 -->
+                            <Border Grid.Row="2" Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock Text="Xbar Chart by Operator" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="XbarChartCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Chart 6 -->
+                            <Border Grid.Row="2" Grid.Column="2" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock Text="Operator * Part Interaction" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A" Visibility="Collapsed"/>
+                                    <Canvas x:Name="InteractionCanvas" Background="#F3EFE3" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Stability Charts (Visible only for Stability Study) -->
+                        <Grid x:Name="StabilityChartsGrid" Visibility="Collapsed" Margin="0,0,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="220"/>
+                                <RowDefinition Height="220"/>
+                            </Grid.RowDefinitions>
+                            
+                            <!-- Average Chart (Xbar) -->
+                            <Border Grid.Row="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <DockPanel>
+                                    <TextBlock Text="Average Chart" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="StabilityXbarCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Range Chart (R) -->
+                            <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock Text="Range Chart" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                                    <Canvas x:Name="StabilityRCanvas" Background="#FAFBFD" Margin="2"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Stability Results Card -->
+                        <Border x:Name="StabilityResultCard" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Margin="0,0,0,15" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="180"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Stability Analysis Result:" FontWeight="Bold" FontSize="12" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                                <Border Grid.Row="0" Grid.Column="1" x:Name="StabilityStatusBorder" CornerRadius="4" Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,10" Background="#DCFCE7">
+                                    <TextBlock x:Name="TxtStabilityStatus" Text="Acceptable" FontWeight="Bold" FontSize="12" Foreground="#166534"/>
+                                </Border>
+                                
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Remarks:" FontWeight="Bold" FontSize="12" Foreground="#334155" VerticalAlignment="Top" Margin="0,5,0,0"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtStabilityRemarks" Text="" Height="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,0" Padding="5"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- ANOVA & Variation Statistics tables embedded -->
+                        <Grid x:Name="GrrStatsGrid" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="15"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <StackPanel>
+                                    <TextBlock Text="Variance Components (VarComp)" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,0,0,5"/>
+                                    <DataGrid x:Name="VarCompGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="120"/>
+                                            <DataGridTextColumn Header="VarComp" Binding="{Binding VarComp, StringFormat=\{0:F5\}}" Width="80"/>
+                                            <DataGridTextColumn Header="%Contribution" Binding="{Binding PercentContribution, StringFormat=\{0:F2\}}" Width="90"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <StackPanel>
+                                    <TextBlock Text="Gage Evaluation (Study Var &amp; Tolerance)" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,0,0,5"/>
+                                    <DataGrid x:Name="StudyVarGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="120"/>
+                                            <DataGridTextColumn Header="StdDev (SD)" Binding="{Binding StdDev, StringFormat=\{0:F5\}}" Width="80"/>
+                                            <DataGridTextColumn Header="Study Var (6*SD)" Binding="{Binding StudyVar, StringFormat=\{0:F5\}}" Width="100"/>
+                                            <DataGridTextColumn Header="%Study Var" Binding="{Binding PercentStudyVar, StringFormat=\{0:F2\}}" Width="80"/>
+                                            <DataGridTextColumn x:Name="PercentToleranceColumn" Header="%Tolerance (SV/Toler)" Binding="{Binding PercentTolerance, StringFormat=\{0:F2\}}" Width="120"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <TextBlock x:Name="NdvsText" Text="Number of Distinct Categories (ndc) = 5" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,10,0,0"/>
+                                     
+                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
+                                         <TextBlock Text="ndc Evaluation: " FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                                         <Border x:Name="NdcEvalBorder" CornerRadius="3" Padding="6,2" Margin="5,0,0,0" Background="#E2E8F0">
+                                             <TextBlock x:Name="NdcEvalText" Text="-" FontSize="10.5" FontWeight="Bold" Foreground="#333333"/>
+                                         </Border>
+                                     </StackPanel>
+                                     
+                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                         <TextBlock Text="Gage R&amp;R Evaluation: " FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                                         <Border x:Name="GrrEvalBorder" CornerRadius="3" Padding="6,2" Margin="5,0,0,0" Background="#E2E8F0">
+                                             <TextBlock x:Name="GrrEvalText" Text="-" FontSize="10.5" FontWeight="Bold" Foreground="#333333"/>
+                                         </Border>
+                                     </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 4) Command Buttons -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Content="Export to Excel" Width="130" Height="30" Margin="0,0,10,0" Click="ExportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Import from Excel" Width="140" Height="30" Click="ImportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BtnCalculateResults" Content="Calculate Results" Width="130" Height="30" Margin="0,0,10,0" Click="Calculate_Click" Style="{StaticResource AddButtonStyle}"/>
+                <Button x:Name="BtnSubmitForApproval" Content="Submit for Approval" Width="150" Height="30" Margin="0,0,10,0" Click="Submit_Click" Style="{StaticResource AddButtonStyle}"/>
+                <Button Content="Cancel" Width="100" Height="30" Click="Cancel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

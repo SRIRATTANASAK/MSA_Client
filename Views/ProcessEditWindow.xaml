@@ -1,0 +1,56 @@
+﻿<Window x:Class="MSA_Client.Views.ProcessEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Process"
+        Height="320"
+        Width="420"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Process Code -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="Process Code"/>
+            <TextBox x:Name="ProcessCodeBox"/>
+        </StackPanel>
+
+        <!-- Process Name -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,8">
+            <TextBlock Text="Process Name"/>
+            <TextBox x:Name="ProcessNameBox"/>
+        </StackPanel>
+
+        <!-- Remark -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock Text="Remark"/>
+            <TextBox x:Name="RemarkBox" Height="60" AcceptsReturn="True"/>
+        </StackPanel>
+
+        <!-- Active -->
+        <CheckBox x:Name="IsActiveCheckBox"
+                  Grid.Row="3"
+                  Content="Active"
+                  Margin="0,8,0,0"/>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button Content="Save"
+                    Width="80"
+                    Margin="0,0,8,0"
+                    Click="Save_Click"/>
+            <Button Content="Cancel"
+                    Width="80"
+                    Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
