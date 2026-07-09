@@ -47,18 +47,18 @@ public class ControlProcessParameter
     public bool IsSelected { get; set; }
 
     public string GrrDueDisplay => NextDueDateGrr.HasValue 
-        ? NextDueDateGrr.Value.ToString("dd/MM/yyyy") 
+        ? NextDueDateGrr.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
         : "-";
 
     public string LinearityDueDisplay => NextDueDateLinearity.HasValue 
-        ? NextDueDateLinearity.Value.ToString("dd/MM/yyyy") 
+        ? NextDueDateLinearity.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
         : "-";
 
     public string StabilityDueDisplay => NextDueDateStability.HasValue 
-        ? NextDueDateStability.Value.ToString("dd/MM/yyyy") 
+        ? NextDueDateStability.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
         : "-";
 
     public string AttributeDueDisplay => NextDueDateAttribute.HasValue 
-        ? NextDueDateAttribute.Value.ToString("dd/MM/yyyy") 
+        ? NextDueDateAttribute.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
         : "-";
 }

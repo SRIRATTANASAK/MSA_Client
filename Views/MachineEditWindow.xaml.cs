@@ -51,25 +51,32 @@ public partial class MachineEditWindow : Window
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        _machine.MachineCode = CodeBox.Text.Trim();
-        _machine.MachineName = NameBox.Text.Trim();
-        _machine.MachineType = string.IsNullOrWhiteSpace(TypeBox.Text) ? null : TypeBox.Text.Trim();
-        _machine.Location = string.IsNullOrWhiteSpace(LocationBox.Text) ? null : LocationBox.Text.Trim();
-        _machine.IsVariable = DataTypeBox.SelectedIndex == 0;
-
-        if (string.IsNullOrWhiteSpace(_machine.MachineCode))
+        if (string.IsNullOrWhiteSpace(CodeBox.Text))
         {
             MessageBox.Show("Machine Code ห้ามว่าง");
             CodeBox.Focus();
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_machine.MachineName))
+        if (string.IsNullOrWhiteSpace(NameBox.Text))
         {
             MessageBox.Show("Machine Name ห้ามว่าง");
             NameBox.Focus();
             return;
         }
+
+        if (DataTypeBox.SelectedIndex < 0)
+        {
+            MessageBox.Show("กรุณาเลือก Data Type");
+            DataTypeBox.Focus();
+            return;
+        }
+
+        _machine.MachineCode = CodeBox.Text.Trim();
+        _machine.MachineName = NameBox.Text.Trim();
+        _machine.MachineType = string.IsNullOrWhiteSpace(TypeBox.Text) ? null : TypeBox.Text.Trim();
+        _machine.Location = string.IsNullOrWhiteSpace(LocationBox.Text) ? null : LocationBox.Text.Trim();
+        _machine.IsVariable = DataTypeBox.SelectedIndex == 0;
 
         var isDuplicate = await _auth.IsMachineCodeExistsAsync(
             _machine.MachineCode,

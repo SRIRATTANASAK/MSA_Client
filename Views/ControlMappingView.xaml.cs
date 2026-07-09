@@ -168,6 +168,12 @@ namespace MSA_Client.Views
             if (MachineBox.SelectedItem is Machine m && m.MachineId != Guid.Empty)
             {
                 ControlBox.Text = m.MachineCode;
+
+                _suppress = true;
+                DataTypeBox.SelectedIndex = m.IsVariable ? 1 : 2;
+                _suppress = false;
+                UpdateDataTypeUI();
+
                 LoadControl();
             }
             else
@@ -215,13 +221,18 @@ namespace MSA_Client.Views
                 {
                     GrrLabel.Visibility = Visibility.Visible;
                     NextDueDatePicker.Visibility = Visibility.Visible;
-                    LinearityLabel.Visibility = Visibility.Visible;
-                    LinearityDueDatePicker.Visibility = Visibility.Visible;
-                    StabilityLabel.Visibility = Visibility.Visible;
-                    StabilityDueDatePicker.Visibility = Visibility.Visible;
+                    LinearityLabel.Visibility = Visibility.Collapsed;
+                    LinearityDueDatePicker.Visibility = Visibility.Collapsed;
+                    StabilityLabel.Visibility = Visibility.Collapsed;
+                    StabilityDueDatePicker.Visibility = Visibility.Collapsed;
 
                     AttributeLabel.Visibility = Visibility.Collapsed;
                     AttributeDueDatePicker.Visibility = Visibility.Collapsed;
+
+                    if (GrrDueColumn != null) GrrDueColumn.Visibility = Visibility.Visible;
+                    if (LinearityDueColumn != null) LinearityDueColumn.Visibility = Visibility.Visible;
+                    if (StabilityDueColumn != null) StabilityDueColumn.Visibility = Visibility.Visible;
+                    if (AttributeDueColumn != null) AttributeDueColumn.Visibility = Visibility.Collapsed;
                 }
                 else if (typeStr == "Attribute")
                 {
@@ -234,6 +245,11 @@ namespace MSA_Client.Views
 
                     AttributeLabel.Visibility = Visibility.Visible;
                     AttributeDueDatePicker.Visibility = Visibility.Visible;
+
+                    if (GrrDueColumn != null) GrrDueColumn.Visibility = Visibility.Collapsed;
+                    if (LinearityDueColumn != null) LinearityDueColumn.Visibility = Visibility.Collapsed;
+                    if (StabilityDueColumn != null) StabilityDueColumn.Visibility = Visibility.Collapsed;
+                    if (AttributeDueColumn != null) AttributeDueColumn.Visibility = Visibility.Visible;
                 }
                 else
                 {
@@ -246,6 +262,11 @@ namespace MSA_Client.Views
 
                     AttributeLabel.Visibility = Visibility.Collapsed;
                     AttributeDueDatePicker.Visibility = Visibility.Collapsed;
+
+                    if (GrrDueColumn != null) GrrDueColumn.Visibility = Visibility.Visible;
+                    if (LinearityDueColumn != null) LinearityDueColumn.Visibility = Visibility.Visible;
+                    if (StabilityDueColumn != null) StabilityDueColumn.Visibility = Visibility.Visible;
+                    if (AttributeDueColumn != null) AttributeDueColumn.Visibility = Visibility.Visible;
                 }
             }
             else
@@ -259,6 +280,11 @@ namespace MSA_Client.Views
 
                 AttributeLabel.Visibility = Visibility.Collapsed;
                 AttributeDueDatePicker.Visibility = Visibility.Collapsed;
+
+                if (GrrDueColumn != null) GrrDueColumn.Visibility = Visibility.Visible;
+                if (LinearityDueColumn != null) LinearityDueColumn.Visibility = Visibility.Visible;
+                if (StabilityDueColumn != null) StabilityDueColumn.Visibility = Visibility.Visible;
+                if (AttributeDueColumn != null) AttributeDueColumn.Visibility = Visibility.Visible;
             }
         }
 
@@ -276,21 +302,21 @@ namespace MSA_Client.Views
             ParameterBox.IsEnabled = hasMachine && hasProcess;
             bool hasParameter = SelectedParameter != Guid.Empty;
 
-            DataTypeBox.IsEnabled = hasMachine && hasProcess && hasParameter;
+            DataTypeBox.IsEnabled = false;
 
-            if (hasMachine && hasProcess && hasParameter)
+            if (hasMachine)
             {
-                if (DataTypeBox.SelectedIndex == 0 && _controlIsVariable.HasValue)
+                if (MachineBox.SelectedItem is Machine m)
                 {
                     _suppress = true;
-                    DataTypeBox.SelectedIndex = _controlIsVariable.Value ? 1 : 2;
+                    DataTypeBox.SelectedIndex = m.IsVariable ? 1 : 2;
                     _suppress = false;
                     UpdateDataTypeUI();
                 }
             }
             else
             {
-                // Reset DataTypeBox to unselected and hide DatePickers if sequence is not complete
+                // Reset DataTypeBox to unselected and hide DatePickers if no machine is selected
                 if (DataTypeBox.SelectedIndex != 0)
                 {
                     _suppress = true;
@@ -411,8 +437,8 @@ namespace MSA_Client.Views
                 if (isVariable)
                 {
                     nextDueDateGrr = NextDueDatePicker.SelectedDate;
-                    nextDueDateLinearity = LinearityDueDatePicker.SelectedDate;
-                    nextDueDateStability = StabilityDueDatePicker.SelectedDate;
+                    nextDueDateLinearity = NextDueDatePicker.SelectedDate;
+                    nextDueDateStability = NextDueDatePicker.SelectedDate;
                 }
                 else
                 {
@@ -437,7 +463,14 @@ namespace MSA_Client.Views
                 _suppress = true;
                 ProcessBox.SelectedIndex = -1;
                 ParameterBox.SelectedIndex = -1;
-                DataTypeBox.SelectedIndex = 0;
+                if (MachineBox.SelectedItem is Machine m && m.MachineId != Guid.Empty)
+                {
+                    DataTypeBox.SelectedIndex = m.IsVariable ? 1 : 2;
+                }
+                else
+                {
+                    DataTypeBox.SelectedIndex = 0;
+                }
 
                 NextDueDatePicker.SelectedDate = null;
                 LinearityDueDatePicker.SelectedDate = null;

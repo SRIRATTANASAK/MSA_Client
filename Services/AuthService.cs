@@ -363,7 +363,8 @@ public class AuthService
                       machine_id AS MachineId,
                       control_no AS ControlNo,
                       description,
-                      is_active AS IsActive
+                      is_active AS IsActive,
+                      is_variable AS IsVariable
                FROM msa.control_numbers
                WHERE machine_id = @machineId
                  AND is_active = true
@@ -379,7 +380,8 @@ public class AuthService
                       cn.machine_id AS MachineId,
                       cn.control_no AS ControlNo,
                       cn.description,
-                      cn.is_active AS IsActive
+                      cn.is_active AS IsActive,
+                      cn.is_variable AS IsVariable
                FROM msa.control_numbers cn
                INNER JOIN msa.control_process_parameters cpp ON cn.control_id = cpp.control_id
                INNER JOIN msa.user_process_permission upp ON cpp.process_id = upp.process_id

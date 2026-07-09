@@ -126,9 +126,9 @@ namespace MSA_Client.Views
                     else if (header == "isactive" || header == "active") activeCol = col;
                 }
 
-                if (codeCol == -1 || nameCol == -1)
+                if (codeCol == -1 || nameCol == -1 || dataTypeCol == -1)
                 {
-                    MessageBox.Show("ไม่สามารถ Import ได้เนื่องจากไม่พบคอลัมน์สำคัญ (Machine Code หรือ Machine Name) ในไฟล์ Excel", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("ไม่สามารถ Import ได้เนื่องจากไม่พบคอลัมน์สำคัญ (Machine Code, Machine Name หรือ Data Type) ในไฟล์ Excel", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
@@ -136,8 +136,24 @@ namespace MSA_Client.Views
                 {
                     string machineCode = sheet.Cells[row, codeCol].Text.Trim();
                     string machineName = sheet.Cells[row, nameCol].Text.Trim();
+                    string dataTypeStr = sheet.Cells[row, dataTypeCol].Text.Trim().ToLower();
 
-                    if (string.IsNullOrWhiteSpace(machineCode) || string.IsNullOrWhiteSpace(machineName))
+                    if (string.IsNullOrWhiteSpace(machineCode) || string.IsNullOrWhiteSpace(machineName) || string.IsNullOrWhiteSpace(dataTypeStr))
+                    {
+                        skippedMissingInfo++;
+                        continue;
+                    }
+
+                    bool isVariable = true;
+                    if (dataTypeStr == "attribute" || dataTypeStr == "attribute data")
+                    {
+                        isVariable = false;
+                    }
+                    else if (dataTypeStr == "variable" || dataTypeStr == "variable data")
+                    {
+                        isVariable = true;
+                    }
+                    else
                     {
                         skippedMissingInfo++;
                         continue;
@@ -158,16 +174,6 @@ namespace MSA_Client.Views
                     string? location = (locationCol != -1 && !string.IsNullOrWhiteSpace(sheet.Cells[row, locationCol].Text))
                         ? sheet.Cells[row, locationCol].Text.Trim()
                         : null;
-
-                    bool isVariable = true;
-                    if (dataTypeCol != -1)
-                    {
-                        string dtText = sheet.Cells[row, dataTypeCol].Text.Trim().ToLower();
-                        if (dtText == "attribute")
-                        {
-                            isVariable = false;
-                        }
-                    }
 
                     bool isActive = true;
                     if (activeCol != -1)

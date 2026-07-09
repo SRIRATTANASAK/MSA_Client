@@ -82,7 +82,7 @@
 
             <!-- ===== Labels Row 2 ===== -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Data Type" FontSize="12" Margin="0,0,0,4"/>
-            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GrrLabel" Text="GRR Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GrrLabel" Text="Next Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="2" x:Name="AttributeLabel" Text="Attribute Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="4" x:Name="LinearityLabel" Text="Linearity Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="6" x:Name="StabilityLabel" Text="Stability Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
@@ -92,7 +92,8 @@
               x:Name="DataTypeBox"
               Width="220"
               Margin="0,0,0,12"
-              SelectionChanged="DataTypeBox_SelectionChanged">
+              SelectionChanged="DataTypeBox_SelectionChanged"
+              IsEnabled="False">
                 <ComboBoxItem Content="-- Select Type --"/>
                 <ComboBoxItem Content="Variable"/>
                 <ComboBoxItem Content="Attribute"/>
@@ -195,25 +196,29 @@
                                     IsReadOnly="True"
                                     Width="*"/>
 
-                <DataGridTextColumn Header="GRR Due"
+                <DataGridTextColumn x:Name="GrrDueColumn"
+                                    Header="GRR Due"
                                     Binding="{Binding GrrDueDisplay}"
                                     SortMemberPath="NextDueDateGrr"
                                     IsReadOnly="True"
                                     Width="110"/>
 
-                <DataGridTextColumn Header="Linearity Due"
+                <DataGridTextColumn x:Name="LinearityDueColumn"
+                                    Header="Linearity Due"
                                     Binding="{Binding LinearityDueDisplay}"
                                     SortMemberPath="NextDueDateLinearity"
                                     IsReadOnly="True"
                                     Width="110"/>
 
-                <DataGridTextColumn Header="Stability Due"
+                <DataGridTextColumn x:Name="StabilityDueColumn"
+                                    Header="Stability Due"
                                     Binding="{Binding StabilityDueDisplay}"
                                     SortMemberPath="NextDueDateStability"
                                     IsReadOnly="True"
                                     Width="110"/>
 
-                <DataGridTextColumn Header="Attribute Due"
+                <DataGridTextColumn x:Name="AttributeDueColumn"
+                                    Header="Attribute Due"
                                     Binding="{Binding AttributeDueDisplay}"
                                     SortMemberPath="NextDueDateAttribute"
                                     IsReadOnly="True"
