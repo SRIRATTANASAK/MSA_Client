@@ -87,8 +87,8 @@ namespace MSA_Client.Views
             if (_mapping.IsVariable)
             {
                 nextDueDateGrr = GrrDueDatePicker.SelectedDate;
-                nextDueDateLinearity = GrrDueDatePicker.SelectedDate;
-                nextDueDateStability = GrrDueDatePicker.SelectedDate;
+                nextDueDateLinearity = LinearityDueDatePicker.SelectedDate;
+                nextDueDateStability = StabilityDueDatePicker.SelectedDate;
             }
             else
             {

@@ -37,14 +37,14 @@
 
         <!-- Next Due Dates (Variable) -->
         <StackPanel x:Name="VariableDuePanel" Grid.Row="3" Margin="0,0,0,10" Visibility="Collapsed">
-            <TextBlock Text="Next Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBlock Text="GRR Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
             <DatePicker x:Name="GrrDueDatePicker" Margin="0,0,0,8"/>
 
-            <TextBlock Text="Linearity Due Date" FontWeight="SemiBold" Margin="0,0,0,4" Visibility="Collapsed"/>
-            <DatePicker x:Name="LinearityDueDatePicker" Margin="0,0,0,8" Visibility="Collapsed"/>
+            <TextBlock Text="Linearity Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="LinearityDueDatePicker" Margin="0,0,0,8"/>
 
-            <TextBlock Text="Stability Due Date" FontWeight="SemiBold" Margin="0,0,0,4" Visibility="Collapsed"/>
-            <DatePicker x:Name="StabilityDueDatePicker" Margin="0,0,0,8" Visibility="Collapsed"/>
+            <TextBlock Text="Stability Due Date" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DatePicker x:Name="StabilityDueDatePicker" Margin="0,0,0,8"/>
         </StackPanel>
 
         <!-- Next Due Dates (Attribute) -->

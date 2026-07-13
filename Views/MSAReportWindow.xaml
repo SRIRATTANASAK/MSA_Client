@@ -28,21 +28,34 @@
         <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Margin="0,0,0,10">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="1.5*"/>
+                    <ColumnDefinition Width="1.5*"/>
+                    <ColumnDefinition Width="1.2*"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="Gage Name: MSA Test Device" FontSize="12" Foreground="#6B7280"/>
-                    <TextBlock x:Name="ReportDetailsText" Text="Machine: - | Process: -" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="Control Number" FontSize="12" Foreground="#6B7280"/>
+                    <TextBlock x:Name="ControlNoText" Text="-" FontSize="14" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,4,0,0"/>
+                    <TextBlock Text="Machine Name" FontSize="11" Foreground="#9CA3AF" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="MachineNameText" Text="-" FontSize="12" FontWeight="SemiBold" Foreground="#374151" Margin="0,2,0,0"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1">
-                    <TextBlock Text="Date of Study: Current" FontSize="12" Foreground="#6B7280"/>
-                    <TextBlock x:Name="DateText" Text="-" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="Process / Parameter" FontSize="12" Foreground="#6B7280"/>
+                    <TextBlock x:Name="ProcessParamText" Text="-" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="Study Type / Created By" FontSize="11" Foreground="#9CA3AF" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="ReportDetailsText" Text="-" FontSize="12" Foreground="#374151" Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
+                
+                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <TextBlock Text="Date of Study" FontSize="12" Foreground="#6B7280"/>
+                    <TextBlock x:Name="DateText" Text="-" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,4,0,0"/>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="3">
                     <TextBlock Text="Estimated %GRR Summary" FontSize="12" Foreground="#6B7280"/>
-                    <TextBlock x:Name="GrrStatusText" Text="1.02% (Acceptable)" FontSize="14" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="GrrStatusText" Text="-" FontSize="14" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -57,12 +70,12 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- A) Graphical Analysis Panel (Simulating the 6 Charts Layout) -->
+                <!-- A) Graphical Analysis Panel (6 Charts Layout) -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="250"/>
-                        <RowDefinition Height="250"/>
-                        <RowDefinition Height="250"/>
+                        <RowDefinition Height="240"/>
+                        <RowDefinition Height="240"/>
+                        <RowDefinition Height="240"/>
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -70,90 +83,48 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Chart 1: Components of Variation (Bar Chart Simulation) -->
-                    <Border Grid.Row="0" Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12">
-                        <DockPanel>
-                            <TextBlock Text="Components of Variation" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,10" Foreground="#1E3A8A"/>
-                            <Grid Margin="10,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <!-- Gauge R&R Bar -->
-                                <StackPanel Grid.Column="0" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                    <Border Background="#F97316" Height="25" Width="30" CornerRadius="2"/>
-                                    <Border Background="#10B981" Height="65" Width="30" CornerRadius="2" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Gage R&amp;R" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-
-                                <!-- Repeatability Bar -->
-                                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                    <Border Background="#F97316" Height="15" Width="30" CornerRadius="2"/>
-                                    <Border Background="#10B981" Height="45" Width="30" CornerRadius="2" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Repeat" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-
-                                <!-- Reproducibility Bar -->
-                                <StackPanel Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                    <Border Background="#F97316" Height="18" Width="30" CornerRadius="2"/>
-                                    <Border Background="#10B981" Height="50" Width="30" CornerRadius="2" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Reprod" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-
-                                <!-- Part-to-Part Bar -->
-                                <StackPanel Grid.Column="3" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                    <Border Background="#F97316" Height="120" Width="30" CornerRadius="2"/>
-                                    <Border Background="#10B981" Height="130" Width="30" CornerRadius="2" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="1" Grid.Column="3" Text="Part-to-Part" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-                            </Grid>
-                        </DockPanel>
+                    <!-- Chart 1: Components of Variation -->
+                    <Border Grid.Row="0" Grid.Column="0" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <Canvas x:Name="VariationComponentsCanvas" Background="#F3EFE3" Margin="2"/>
                     </Border>
 
                     <!-- Chart 2: Measurement by Part -->
-                    <Border Grid.Row="0" Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Border Grid.Row="0" Grid.Column="2" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10">
                         <DockPanel>
-                            <TextBlock Text="Measurement by Part" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
-                            <Canvas x:Name="MeasurementByPartCanvas" Background="#FAFBFD" Margin="5"/>
+                            <TextBlock Text="Measurement by Part" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                            <Canvas x:Name="MeasurementByPartCanvas" Background="#F3EFE3" Margin="2"/>
                         </DockPanel>
                     </Border>
 
                     <!-- Chart 3: R Chart by Operator -->
-                    <Border Grid.Row="1" Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,15,0,0">
+                    <Border Grid.Row="1" Grid.Column="0" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
                         <DockPanel>
-                            <TextBlock Text="R Chart by Operator (Control Limits)" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
-                            <Canvas x:Name="RChartCanvas" Background="#FAFBFD" Margin="5"/>
+                            <TextBlock Text="R Chart by Operator (Control Limits)" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                            <Canvas x:Name="RChartCanvas" Background="#F3EFE3" Margin="2"/>
                         </DockPanel>
                     </Border>
 
                     <!-- Chart 4: Measurement by Operator -->
-                    <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,15,0,0">
+                    <Border Grid.Row="1" Grid.Column="2" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
                         <DockPanel>
-                            <TextBlock Text="Measurement by Operator" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
-                            <Canvas x:Name="MeasurementByOperatorCanvas" Background="#FAFBFD" Margin="5"/>
+                            <TextBlock Text="Measurement by Operator" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                            <Canvas x:Name="MeasurementByOperatorCanvas" Background="#F3EFE3" Margin="2"/>
                         </DockPanel>
                     </Border>
 
                     <!-- Chart 5: Xbar Chart by Operator -->
-                    <Border Grid.Row="2" Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,15,0,0">
+                    <Border Grid.Row="2" Grid.Column="0" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
                         <DockPanel>
-                            <TextBlock Text="Xbar Chart by Operator" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
-                            <Canvas x:Name="XbarChartCanvas" Background="#FAFBFD" Margin="5"/>
+                            <TextBlock Text="Xbar Chart by Operator" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                            <Canvas x:Name="XbarChartCanvas" Background="#F3EFE3" Margin="2"/>
                         </DockPanel>
                     </Border>
 
                     <!-- Chart 6: Operator * Part Interaction -->
-                    <Border Grid.Row="2" Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,15,0,0">
+                    <Border Grid.Row="2" Grid.Column="2" Background="#F3EFE3" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
                         <DockPanel>
-                            <TextBlock Text="Operator * Part Interaction" FontWeight="Bold" FontSize="12" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
-                            <Canvas x:Name="InteractionCanvas" Background="#FAFBFD" Margin="5"/>
+                            <TextBlock Text="Operator * Part Interaction" FontWeight="Bold" FontSize="11" DockPanel.Dock="Top" Margin="0,0,0,5" Foreground="#1E3A8A"/>
+                            <Canvas x:Name="InteractionCanvas" Background="#F3EFE3" Margin="2"/>
                         </DockPanel>
                     </Border>
                 </Grid>
@@ -190,9 +161,24 @@
                                     <DataGridTextColumn Header="StdDev (SD)" Binding="{Binding StdDev, StringFormat=\{0:F5\}}" Width="100"/>
                                     <DataGridTextColumn Header="Study Var (6*SD)" Binding="{Binding StudyVar, StringFormat=\{0:F5\}}" Width="120"/>
                                     <DataGridTextColumn Header="%Study Var" Binding="{Binding PercentStudyVar, StringFormat=\{0:F2\}}" Width="100"/>
+                                    <DataGridTextColumn Header="%Tolerance" Binding="{Binding PercentTolerance, StringFormat=\{0:F2\}}" Width="100"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock x:Name="NdvsText" Text="Number of Distinct Categories (ndc) = 5" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,15,0,0"/>
+                             <TextBlock x:Name="NdvsText" Text="Number of Distinct Categories (ndc) = 5" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,10,0,0"/>
+                             
+                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
+                                 <TextBlock Text="ndc Evaluation: " FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                                 <Border x:Name="NdcEvalBorder" CornerRadius="3" Padding="6,2" Margin="5,0,0,0" Background="#E2E8F0">
+                                     <TextBlock x:Name="NdcEvalText" Text="-" FontSize="10.5" FontWeight="Bold" Foreground="#333333"/>
+                                 </Border>
+                             </StackPanel>
+                             
+                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                 <TextBlock Text="Gage R&amp;R Evaluation: " FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                                 <Border x:Name="GrrEvalBorder" CornerRadius="3" Padding="6,2" Margin="5,0,0,0" Background="#E2E8F0">
+                                     <TextBlock x:Name="GrrEvalText" Text="-" FontSize="10.5" FontWeight="Bold" Foreground="#333333"/>
+                                 </Border>
+                             </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>

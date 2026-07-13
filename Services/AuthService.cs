@@ -1326,5 +1326,127 @@ public class AuthService
             throw;
         }
     }
+
+    // ==========================================
+    // ✅ NEW CONTROL MAPPING DASHBOARD & SUMMARY METHODS
+    // ==========================================
+
+    public class ControlMappingKpis
+    {
+        public int Total { get; set; }
+        public int Overdue { get; set; }
+        public int DueSoon { get; set; }
+        public int VariableCount { get; set; }
+        public int AttributeCount { get; set; }
+    }
+
+    public async Task<ControlMappingKpis> GetControlMappingKpisAsync()
+    {
+        await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+        var sql = @"
+            SELECT 
+                COUNT(1) as Total,
+                COUNT(CASE WHEN 
+                    (next_due_date_grr < NOW()) OR 
+                    (next_due_date_linearity < NOW()) OR 
+                    (next_due_date_stability < NOW()) OR 
+                    (next_due_date_attribute < NOW()) 
+                    THEN 1 END) as Overdue,
+                COUNT(CASE WHEN 
+                    (next_due_date_grr BETWEEN NOW() AND NOW() + INTERVAL '30 days') OR 
+                    (next_due_date_linearity BETWEEN NOW() AND NOW() + INTERVAL '30 days') OR 
+                    (next_due_date_stability BETWEEN NOW() AND NOW() + INTERVAL '30 days') OR 
+                    (next_due_date_attribute BETWEEN NOW() AND NOW() + INTERVAL '30 days') 
+                    THEN 1 END) as DueSoon,
+                COUNT(CASE WHEN next_due_date_attribute IS NOT NULL OR perform_date_attribute IS NOT NULL THEN NULL ELSE 1 END) as VariableCount,
+                COUNT(CASE WHEN next_due_date_attribute IS NOT NULL OR perform_date_attribute IS NOT NULL THEN 1 END) as AttributeCount
+            FROM msa.control_process_parameters
+            WHERE is_active = true";
+
+        return await conn.QuerySingleOrDefaultAsync<ControlMappingKpis>(sql) ?? new ControlMappingKpis();
+    }
+
+    public async Task<List<dynamic>> GetStudyHistoryForMappingAsync(Guid controlId, Guid processId, Guid parameterId)
+    {
+        await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+        var sql = @"
+            SELECT 
+                s.study_id as StudyId,
+                s.study_type as StudyType,
+                s.status as Status,
+                s.created_by as CreatedBy,
+                s.created_date as CreatedDate,
+                s.next_due_date as NextDueDate,
+                s.result_summary::text as ResultSummary,
+                s.comments as Comments
+            FROM msa.studies s
+            JOIN msa.control_numbers cn ON cn.machine_id = s.machine_id
+            WHERE cn.control_id = @controlId
+              AND s.process_id = @processId
+              AND s.parameter_id = @parameterId
+            ORDER BY s.created_date DESC";
+
+        var data = await conn.QueryAsync<dynamic>(sql, new { controlId, processId, parameterId });
+        return data.ToList();
+    }
+
+    public async Task<List<ControlMappingAudit>> GetControlMappingAuditLogsAsync(Guid controlId, Guid processId, Guid parameterId)
+    {
+        await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+        var sql = @"
+            SELECT 
+                audit_id as AuditId,
+                action as Action,
+                control_id as ControlId,
+                process_id as ProcessId,
+                parameter_id as ParameterId,
+                user_id as UserId,
+                username as Username,
+                action_at as ActionAt
+            FROM msa.control_mapping_audit
+            WHERE control_id = @controlId
+              AND process_id = @processId
+              AND parameter_id = @parameterId
+            ORDER BY action_at DESC";
+
+        var data = await conn.QueryAsync<ControlMappingAudit>(sql, new { controlId, processId, parameterId });
+        return data.ToList();
+    }
+
+    public async Task<List<ControlProcessParameter>> GetAllMappingsWithNamesAsync()
+    {
+        await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+        var sql = @"
+            SELECT 
+                cpp.cpp_id as CppId,
+                cpp.control_id as ControlId,
+                cpp.process_id as ProcessId,
+                cpp.parameter_id as ParameterId,
+                cpp.perform_date as PerformDate,
+                cpp.next_due_date as NextDueDate,
+                cpp.next_due_date_grr as NextDueDateGrr,
+                cpp.next_due_date_linearity as NextDueDateLinearity,
+                cpp.next_due_date_stability as NextDueDateStability,
+                cpp.next_due_date_attribute as NextDueDateAttribute,
+                cpp.perform_date_grr as PerformDateGrr,
+                cpp.perform_date_linearity as PerformDateLinearity,
+                cpp.perform_date_stability as PerformDateStability,
+                cpp.perform_date_attribute as PerformDateAttribute,
+                cn.is_variable as IsVariable,
+                cpp.is_active as IsActive,
+                cn.control_no as ControlNo,
+                p.process_code as ProcessCode,
+                p.process_name as ProcessName,
+                param.parameter_code as ParameterCode,
+                param.parameter_name as ParameterName
+            FROM msa.control_process_parameters cpp
+            JOIN msa.control_numbers cn ON cn.control_id = cpp.control_id
+            JOIN msa.processes p ON p.process_id = cpp.process_id
+            JOIN msa.parameters param ON param.parameter_id = cpp.parameter_id
+            ORDER BY cn.control_no, p.process_code, param.parameter_code";
+
+        var data = await conn.QueryAsync<ControlProcessParameter>(sql);
+        return data.ToList();
+    }
 }
 

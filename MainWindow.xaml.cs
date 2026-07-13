@@ -77,6 +77,7 @@ namespace MSA_Client
                 MenuStability.Visibility = Visibility.Visible;
                 Separator2.Visibility = Visibility.Visible;
                 MenuSummary.Visibility = Visibility.Visible;
+                MenuMappingSummary.Visibility = Visibility.Visible;
                 // Start with empty Content to display background image
                 MainContent.Content = null;
             }
@@ -84,6 +85,7 @@ namespace MSA_Client
             else
             {
                 MenuSummary.Visibility = Visibility.Visible;
+                MenuMappingSummary.Visibility = Visibility.Visible;
                 // Start with empty Content to display background image
                 MainContent.Content = null;
             }
@@ -96,6 +98,7 @@ namespace MSA_Client
             MenuParameter.Visibility = Visibility.Visible;
             MenuMapping.Visibility = Visibility.Visible;
             MenuUser.Visibility = Visibility.Visible;
+            MenuApproval.Visibility = Visibility.Visible;
             Separator1.Visibility = Visibility.Visible;
 
             MenuGRRGroup.Visibility = Visibility.Visible;
@@ -104,6 +107,7 @@ namespace MSA_Client
             Separator2.Visibility = Visibility.Visible;
 
             MenuSummary.Visibility = Visibility.Visible;
+            MenuMappingSummary.Visibility = Visibility.Visible;
         }
 
         private void HideAllMenus()
@@ -113,6 +117,7 @@ namespace MSA_Client
             MenuParameter.Visibility = Visibility.Collapsed;
             MenuMapping.Visibility = Visibility.Collapsed;
             MenuUser.Visibility = Visibility.Collapsed;
+            MenuApproval.Visibility = Visibility.Collapsed;
             Separator1.Visibility = Visibility.Collapsed;
 
             MenuGRRGroup.Visibility = Visibility.Collapsed;
@@ -121,6 +126,7 @@ namespace MSA_Client
             Separator2.Visibility = Visibility.Collapsed;
 
             MenuSummary.Visibility = Visibility.Collapsed;
+            MenuMappingSummary.Visibility = Visibility.Collapsed;
         }
 
         // =========================
@@ -175,9 +181,23 @@ namespace MSA_Client
             MainContent.Content = new UserManagementView();
         }
 
+        private void Approval_Click(object sender, RoutedEventArgs e)
+        {
+            var view = new MSAApprovalView();
+            view.InitRole(_currentUser);
+            MainContent.Content = view;
+        }
+
         private void Summary_Click(object sender, RoutedEventArgs e)
         {
             var view = new SummaryReportView();
+            view.InitRole(_currentUser);
+            MainContent.Content = view;
+        }
+
+        private void MappingSummary_Click(object sender, RoutedEventArgs e)
+        {
+            var view = new ControlMappingSummaryView();
             view.InitRole(_currentUser);
             MainContent.Content = view;
         }

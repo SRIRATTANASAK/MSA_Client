@@ -1,0 +1,74 @@
+<UserControl x:Class="MSA_Client.Views.MSAApprovalView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <!-- Title -->
+            <RowDefinition Height="Auto"/>
+            <!-- DataGrid Area -->
+            <RowDefinition Height="*"/>
+            <!-- Actions Area -->
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Pending MSA Approvals" FontSize="18" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,10"/>
+
+        <DataGrid x:Name="PendingGrid"
+                  Grid.Row="1"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  IsReadOnly="False"
+                  Background="White"
+                  BorderBrush="#E2E8F0"
+                  BorderThickness="1"
+                  MouseDoubleClick="PendingGrid_MouseDoubleClick">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="40" IsReadOnly="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" 
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Study Type" Binding="{Binding StudyType}" Width="150" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Control Number" Binding="{Binding ControlNo}" Width="120" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Machine Name" Binding="{Binding MachineName}" Width="150" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Created By" Binding="{Binding CreatedBy}" Width="100" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Created Date" Binding="{Binding CreatedDate, StringFormat=\{0:yyyy-MM-dd\}}" Width="100" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Next Due Date" Binding="{Binding NextDueDate, StringFormat=\{0:yyyy-MM-dd\}}" Width="100" IsReadOnly="True"/>
+                <DataGridTemplateColumn Header="Calculated Result" Width="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Grid VerticalAlignment="Center" Margin="5,0">
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsGrr, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Border CornerRadius="4" Padding="6,2" Margin="0,0,8,0" Background="{Binding GrrBg}">
+                                        <TextBlock Text="{Binding GrrText}" Foreground="{Binding GrrFg}" FontWeight="Bold" FontSize="11"/>
+                                    </Border>
+                                    <Border CornerRadius="4" Padding="6,2" Background="{Binding NdcBg}">
+                                        <TextBlock Text="{Binding NdcText}" Foreground="{Binding NdcFg}" FontWeight="Bold" FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding OtherText}" VerticalAlignment="Center" FontSize="11" 
+                                           Visibility="{Binding IsNotGrr, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,15,0,0" HorizontalAlignment="Right">
+            <TextBlock Text="Rejection Comment:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox x:Name="RejectCommentBox" Width="250" Height="28" Margin="0,0,15,0" VerticalContentAlignment="Center"/>
+            <Button Content="Approve Selected" Width="130" Height="28" Margin="0,0,10,0" Click="ApproveSelected_Click" Style="{StaticResource AddButtonStyle}"/>
+            <Button Content="Reject Selected" Width="120" Height="28" Click="RejectSelected_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

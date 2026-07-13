@@ -4258,6 +4258,14 @@ namespace MSA_Client.Views
                     summaryDict["NextDueDate"] = MetaNextDueBox.Text;
                     summaryDict["StabilityStatus"] = TxtStabilityStatus.Text;
                 }
+                else
+                {
+                    summaryDict["SpecType"] = SpecTypeBox?.SelectedItem is ComboBoxItem specTypeItem ? specTypeItem.Content.ToString() : "Two-sided";
+                    summaryDict["USL"] = UslBox?.Text;
+                    summaryDict["LSL"] = LslBox?.Text;
+                    summaryDict["Target"] = TargetBox?.Text;
+                    summaryDict["Median"] = MedianBox?.Text;
+                }
 
                 string summaryJson = System.Text.Json.JsonSerializer.Serialize(summaryDict);
 

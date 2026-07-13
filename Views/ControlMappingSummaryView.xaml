@@ -1,0 +1,265 @@
+<UserControl x:Class="MSA_Client.Views.ControlMappingSummaryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="White" d:DesignHeight="700" d:DesignWidth="1100"
+             x:Name="self">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <!-- Title -->
+            <RowDefinition Height="Auto"/>
+            <!-- Dashboard Cards -->
+            <RowDefinition Height="Auto"/>
+            <!-- Filters -->
+            <RowDefinition Height="Auto"/>
+            <!-- Main Content (Grid + Side Panel) -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= Title ================= -->
+        <TextBlock Grid.Row="0"
+                   Text="Control Mapping Dashboard &amp; Summary"
+                   FontSize="22"
+                   FontWeight="Bold"
+                   Foreground="#1F2937"
+                   Margin="0,0,0,15"/>
+
+        <!-- ================= Dashboard KPI Cards ================= -->
+        <Grid Grid.Row="1" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="15"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="15"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="15"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Card 1: Total Mappings -->
+            <Border Grid.Column="0" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="15">
+                <StackPanel>
+                    <TextBlock Text="Total Mappings" FontSize="13" Foreground="#1E40AF" FontWeight="Medium"/>
+                    <TextBlock x:Name="TotalMappingsKpiText" Text="0" FontSize="26" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: Overdue Mappings -->
+            <Border Grid.Column="2" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="15">
+                <StackPanel>
+                    <TextBlock Text="Overdue Mappings" FontSize="13" Foreground="#991B1B" FontWeight="Medium"/>
+                    <TextBlock x:Name="OverdueKpiText" Text="0" FontSize="26" FontWeight="Bold" Foreground="#7F1D1D" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 3: Due Soon Mappings (30 Days) -->
+            <Border Grid.Column="4" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="8" Padding="15">
+                <StackPanel>
+                    <TextBlock Text="Due Soon (30 Days)" FontSize="13" Foreground="#92400E" FontWeight="Medium"/>
+                    <TextBlock x:Name="DueSoonKpiText" Text="0" FontSize="26" FontWeight="Bold" Foreground="#78350F" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 4: Variable / Attribute Ratio -->
+            <Border Grid.Column="6" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="15">
+                <StackPanel>
+                    <TextBlock Text="Data Type Proportions" FontSize="13" Foreground="#166534" FontWeight="Medium"/>
+                    <TextBlock x:Name="TypeRatioKpiText" Text="V: 0 | A: 0" FontSize="20" FontWeight="Bold" Foreground="#14532D" Margin="0,11,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================= Filters ================= -->
+        <Border Grid.Row="2" Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/> <!-- Search Text -->
+                    <ColumnDefinition Width="Auto"/> <!-- Machine Filter -->
+                    <ColumnDefinition Width="Auto"/> <!-- Process Filter -->
+                    <ColumnDefinition Width="Auto"/> <!-- Parameter Filter -->
+                    <ColumnDefinition Width="Auto"/> <!-- DataType Filter -->
+                    <ColumnDefinition Width="Auto"/> <!-- Buttons -->
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="Search Control / Process / Parameter" FontSize="11" Foreground="#4B5563" Margin="0,0,0,3"/>
+                    <TextBox x:Name="SearchBox" Height="28" TextChanged="Filter_Changed" VerticalContentAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="0,0,10,0" Width="150">
+                    <TextBlock Text="Machine" FontSize="11" Foreground="#4B5563" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="MachineFilterBox" SelectionChanged="Filter_Changed" Height="28"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Margin="0,0,10,0" Width="150">
+                    <TextBlock Text="Process" FontSize="11" Foreground="#4B5563" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="ProcessFilterBox" SelectionChanged="Filter_Changed" Height="28"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Margin="0,0,10,0" Width="150">
+                    <TextBlock Text="Parameter" FontSize="11" Foreground="#4B5563" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="ParameterFilterBox" SelectionChanged="Filter_Changed" Height="28"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" Margin="0,0,10,0" Width="110">
+                    <TextBlock Text="Data Type" FontSize="11" Foreground="#4B5563" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="DataTypeFilterBox" SelectionChanged="Filter_Changed" Height="28">
+                        <ComboBoxItem Content="All Types" IsSelected="True"/>
+                        <ComboBoxItem Content="Variable Only"/>
+                        <ComboBoxItem Content="Attribute Only"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="Reset Filters" Click="ResetFilters_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
+                    <Button Content="📊 Export to Excel" Click="ExportAllToExcel_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= Main Body (Table + Sidebar Split) ================= -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="420"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 1) Control Mapping Grid -->
+            <DataGrid x:Name="SummaryGrid"
+                      Grid.Column="0"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      Background="White"
+                      BorderBrush="#E5E7EB"
+                      BorderThickness="1"
+                      SelectionChanged="SummaryGrid_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Control No" Binding="{Binding ControlNo}" Width="100"/>
+                    <DataGridTextColumn Header="Process" Binding="{Binding ProcessName}" Width="150"/>
+                    <DataGridTextColumn Header="Parameter" Binding="{Binding ParameterName}" Width="*"/>
+                    <DataGridTextColumn Header="Type" Binding="{Binding DataTypeDisplay}" Width="70"/>
+
+                    <!-- Next Due Date Values -->
+                    <DataGridTextColumn Header="GRR Due" Binding="{Binding GrrDueDisplay}" Width="95"/>
+                    <DataGridTextColumn Header="Linearity Due" Binding="{Binding LinearityDueDisplay}" Width="95"/>
+                    <DataGridTextColumn Header="Stability Due" Binding="{Binding StabilityDueDisplay}" Width="95"/>
+                    <DataGridTextColumn Header="Attr Due" Binding="{Binding AttributeDueDisplay}" Width="95"/>
+                    <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="60"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Resizer Splitter -->
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="#F3F4F6" Margin="5,0"/>
+
+            <!-- 2) Right Sidebar (Details Pane) -->
+            <Border Grid.Column="2" Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="15">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- Selected Mapping Card Header -->
+                        <RowDefinition Height="Auto"/> <!-- Info Block -->
+                        <RowDefinition Height="*"/> <!-- Tabs (History & Audits) -->
+                        <RowDefinition Height="Auto"/> <!-- Actions -->
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Mapping Details &amp; History" FontSize="16" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+
+                    <!-- No Mapping Selected Overlay -->
+                    <Grid x:Name="NoSelectionPanel" Grid.Row="1" Grid.RowSpan="3" Panel.ZIndex="10" Background="#F9FAFB" Visibility="Visible">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="🔍" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                            <TextBlock Text="Select a control mapping row to view details" FontSize="13" Foreground="#6B7280" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Selected Mapping Details Info Block -->
+                    <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,15">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Control No: " FontWeight="Bold" Foreground="#4B5563" Margin="0,0,10,6"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DetailControlNoText" Text="CN-001" Foreground="#111827" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Process: " FontWeight="Bold" Foreground="#4B5563" Margin="0,0,10,6"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DetailProcessText" Text="Extrusion" Foreground="#111827" Margin="0,0,0,6" TextWrapping="Wrap"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Parameter: " FontWeight="Bold" Foreground="#4B5563" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DetailParameterText" Text="Diameter" Foreground="#111827" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Tabs for History and Audit logs -->
+                    <TabControl Grid.Row="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,0,0,15">
+                        
+                        <!-- Tab 1: Perform History (Studies) -->
+                        <TabItem Header="Study History">
+                            <Grid Margin="10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <DataGrid x:Name="HistoryGrid"
+                                          AutoGenerateColumns="False"
+                                          CanUserAddRows="False"
+                                          IsReadOnly="True"
+                                          Background="White"
+                                          BorderBrush="#E5E7EB"
+                                          BorderThickness="1"
+                                          HeadersVisibility="Column"
+                                          MouseDoubleClick="HistoryGrid_MouseDoubleClick">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding CreatedDate, StringFormat=\{0:yyyy-MM-dd\}}" Width="85"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding StudyType}" Width="100"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="80"/>
+                                        <DataGridTextColumn Header="Results" Binding="{Binding DisplayResult}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Tab 2: Revision Logs (Audits) -->
+                        <TabItem Header="Audit Logs">
+                            <Grid Margin="10">
+                                <DataGrid x:Name="AuditGrid"
+                                          AutoGenerateColumns="False"
+                                          CanUserAddRows="False"
+                                          IsReadOnly="True"
+                                          Background="White"
+                                          BorderBrush="#E5E7EB"
+                                          BorderThickness="1"
+                                          HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Time" Binding="{Binding ActionAt, StringFormat=\{0:yyyy-MM-dd HH:mm\}}" Width="110"/>
+                                        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="70"/>
+                                        <DataGridTextColumn Header="User" Binding="{Binding Username}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+
+                    <!-- Sidebar Actions -->
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="📊 Export Selected History" Click="ExportSelectedHistory_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
+                        <Button Content="Close Panel" Click="ClosePanel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

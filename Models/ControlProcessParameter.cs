@@ -45,6 +45,7 @@ public class ControlProcessParameter
     public string ParameterName { get; set; } = "";
     public bool IsActive { get; set; } = true;
     public bool IsSelected { get; set; }
+    public string DataTypeDisplay => IsVariable ? "Variable" : "Attribute";
 
     public string GrrDueDisplay => NextDueDateGrr.HasValue 
         ? NextDueDateGrr.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 

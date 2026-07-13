@@ -30,13 +30,11 @@ namespace MSA_Client.Views
 
             if (user.Role == "ADMIN")
             {
-                AdminApprovalSection.Visibility = Visibility.Visible;
                 HistoryDeleteColumn.Visibility = Visibility.Visible;
                 DeleteAllBtn.Visibility = Visibility.Visible;
             }
             else
             {
-                AdminApprovalSection.Visibility = Visibility.Collapsed;
                 HistoryDeleteColumn.Visibility = Visibility.Collapsed;
                 DeleteAllBtn.Visibility = Visibility.Collapsed;
             }
@@ -48,10 +46,6 @@ namespace MSA_Client.Views
         {
             LoadKPICards();
             LoadHistory();
-            if (_currentUser.Role == "ADMIN")
-            {
-                LoadPending();
-            }
         }
 
         private async void LoadKPICards()
@@ -109,46 +103,7 @@ namespace MSA_Client.Views
             }
         }
 
-        private async void LoadPending()
-        {
-            try
-            {
-                await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
-                var pending = await conn.QueryAsync<dynamic>(
-                    @"select 
-                        study_id as StudyId,
-                        study_type as StudyType,
-                        created_by as CreatedBy,
-                        created_date as CreatedDate,
-                        next_due_date as NextDueDate,
-                        result_summary::text as ResultSummary
-                      from msa.studies 
-                      where status = 'PENDING'
-                      order by created_date desc"
-                );
 
-                // Convert to bindable objects
-                var list = pending.Select(p =>
-                {
-                    var item = new PendingStudyItem
-                    {
-                        StudyId = p.studyid,
-                        StudyType = ConvertStudyTypeDisplay(p.studytype),
-                        CreatedBy = p.createdby,
-                        CreatedDate = p.createddate,
-                        NextDueDate = p.nextduedate
-                    };
-                    PopulateBadgeProperties(item, p.resultsummary, p.studytype);
-                    return item;
-                }).ToList();
-
-                PendingGrid.ItemsSource = list;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error loading pending approvals: " + ex.Message);
-            }
-        }
 
         private async void LoadHistory()
         {
@@ -392,94 +347,7 @@ namespace MSA_Client.Views
             item.OtherText = item.ResultSummary;
         }
 
-        private async void ApproveSelected_Click(object sender, RoutedEventArgs e)
-        {
-            var selected = PendingGrid.SelectedItems.Cast<PendingStudyItem>().ToList();
-            if (selected.Count == 0)
-            {
-                MessageBox.Show("กรุณาเลือกรายการที่ต้องการอนุมัติอย่างน้อย 1 รายการ");
-                return;
-            }
 
-            if (MessageBox.Show($"ยืนยันการอนุมัติ {selected.Count} รายการ?", "ยืนยันการอนุมัติ", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-                return;
-
-            try
-            {
-                await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
-                foreach (var item in selected)
-                {
-                    await conn.ExecuteAsync(
-                        @"update msa.studies 
-                          set status = 'APPROVED', 
-                              approved_by = @approver, 
-                              approved_date = NOW() 
-                          where study_id = @studyId",
-                        new { approver = _currentUser.Username, studyId = item.StudyId });
-                }
-
-                MessageBox.Show("อนุมัติรายงานการวิจัยเรียบร้อยแล้ว", "สำเร็จ", MessageBoxButton.OK, MessageBoxImage.Information);
-                LoadData();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error approving: " + ex.Message);
-            }
-        }
-
-        private async void RejectSelected_Click(object sender, RoutedEventArgs e)
-        {
-            var selected = PendingGrid.SelectedItems.Cast<PendingStudyItem>().ToList();
-            if (selected.Count == 0)
-            {
-                MessageBox.Show("กรุณาเลือกรายการที่ต้องการปฏิเสธอย่างน้อย 1 รายการ");
-                return;
-            }
-
-            string comment = RejectCommentBox.Text.Trim();
-            if (string.IsNullOrEmpty(comment))
-            {
-                MessageBox.Show("กรุณาระบุความคิดเห็นเหตุผลของการปฏิเสธการอนุมัติ (Rejection Comment Required)", "คำแนะนำ", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (MessageBox.Show($"ยืนยันการปฏิเสธอนุมัติ {selected.Count} รายการ?", "ยืนยันการปฏิเสธอนุมัติ", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                return;
-
-            try
-            {
-                await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
-                foreach (var item in selected)
-                {
-                    await conn.ExecuteAsync(
-                        @"update msa.studies 
-                          set status = 'REJECTED', 
-                              approved_by = @approver, 
-                              approved_date = NOW(),
-                              comments = @comment
-                          where study_id = @studyId",
-                        new { approver = _currentUser.Username, studyId = item.StudyId, comment });
-
-                    // Simulating sending email notifications
-                    try
-                    {
-                        await _email.SendEmailAsync(
-                            "creator@company.com", // Stub recipient
-                            "MSA Study Rejected Notification",
-                            $"การทำ MSA สำหรับรหัสรายงาน {item.StudyId} ได้รับการตรวจสอบและปฏิเสธโดย Admin ด้วยเหตุผล:\n\n\"{comment}\"\n\nกรุณาทำการแก้ไขส่งใหม่");
-                    }
-                    catch { }
-                }
-
-                MessageBox.Show("ปฏิเสธอีเมล์แจ้งเตือนส่งกลับผู้สร้างรายงานเรียบร้อยแล้ว", "สำเร็จ", MessageBoxButton.OK, MessageBoxImage.Information);
-                RejectCommentBox.Clear();
-                LoadData();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error rejecting: " + ex.Message);
-            }
-        }
 
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
         {
@@ -500,7 +368,18 @@ namespace MSA_Client.Views
                 double percentGrr = 1.02; // default mock fallback
                 try
                 {
-                    if (selected.ResultSummary.Contains("%GRR:"))
+                    if (selected.ResultSummary.Contains("%Total GR&R:"))
+                    {
+                        int grrIndex = selected.ResultSummary.IndexOf("%Total GR&R:");
+                        string part = selected.ResultSummary.Substring(grrIndex + 12).Trim();
+                        int spaceIdx = part.IndexOf("%");
+                        if (spaceIdx != -1)
+                        {
+                            string valStr = part.Substring(0, spaceIdx).Trim();
+                            double.TryParse(valStr, out percentGrr);
+                        }
+                    }
+                    else if (selected.ResultSummary.Contains("%GRR:"))
                     {
                         int grrIndex = selected.ResultSummary.IndexOf("%GRR:");
                         string part = selected.ResultSummary.Substring(grrIndex + 5).Trim();
@@ -611,6 +490,8 @@ namespace MSA_Client.Views
         public DateTime CreatedDate { get; set; }
         public DateTime NextDueDate { get; set; }
         public string ResultSummary { get; set; } = "";
+        public string ControlNo { get; set; } = "";
+        public string MachineName { get; set; } = "";
 
         // Badge properties
         public bool IsGrr { get; set; }

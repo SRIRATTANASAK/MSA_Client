@@ -17,19 +17,36 @@ namespace MSA_Client
 #pragma warning restore CS0618
 
             // Run database migration asynchronously in background
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await RunDbMigrationAsync();
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Migration Error: {ex.Message}");
-                }
-            });
+            // Task.Run(async () =>
+            // {
+            //     try
+            //     {
+            //         await RunDbMigrationAsync();
+            //     }
+            //     catch (Exception ex)
+            //     {
+            //         System.Diagnostics.Debug.WriteLine($"Migration Error: {ex.Message}");
+            //     }
+            // });
 
             base.OnStartup(e);
+        }
+
+        private static bool IsParameterVariable(string paramName)
+        {
+            string lower = paramName.ToLower();
+            if (lower.Contains("visual") || 
+                lower.Contains("solderability") || 
+                lower.Contains("void") || 
+                lower.Contains("scratch") || 
+                lower.Contains("incomplete") || 
+                lower.Contains("missing") || 
+                lower.Contains("exposed copper") || 
+                lower.Contains("baking test"))
+            {
+                return false; // Attribute
+            }
+            return true; // Variable
         }
 
         private static async Task RunDbMigrationAsync()
@@ -385,42 +402,127 @@ TSADV064-156|Test|SPEED/VOL/ICCSB|2024-08-25";
                     string parameterName = parts[2].Trim();
                     if (!DateTime.TryParse(parts[3].Trim(), out DateTime dueDate)) continue;
 
-                    var cppRecord = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-                        select cpp.cpp_id, cn.is_variable
-                        from msa.control_process_parameters cpp
-                        join msa.control_numbers cn on cpp.control_id = cn.control_id
-                        join msa.processes p on cpp.process_id = p.process_id
-                        join msa.parameters param on cpp.parameter_id = param.parameter_id
-                        where cn.control_no = @controlNo
-                          and p.process_name = @processName
-                          and param.parameter_name = @parameterName",
-                        new { controlNo, processName, parameterName });
+                    bool isVariable = IsParameterVariable(parameterName);
 
-                    if (cppRecord != null)
+                    // 1. Get or Create Machine
+                    var machine = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                        "select machine_id from msa.machines where machine_code = @controlNo",
+                        new { controlNo });
+
+                    Guid machineId;
+                    if (machine == null)
                     {
-                        Guid cppId = cppRecord.cpp_id;
-                        bool isVariable = cppRecord.is_variable;
+                        machineId = Guid.NewGuid();
+                        await conn.ExecuteAsync(@"
+                            insert into msa.machines (machine_id, machine_code, machine_name, is_active)
+                            values (@machineId, @controlNo, @controlNo, true)",
+                            new { machineId, controlNo });
+                    }
+                    else
+                    {
+                        machineId = machine.machine_id;
+                    }
 
-                        if (isVariable)
-                        {
-                            await conn.ExecuteAsync(@"
-                                update msa.control_process_parameters
-                                set next_due_date_grr = @dueDate,
-                                    next_due_date_linearity = @dueDate,
-                                    next_due_date_stability = @dueDate,
-                                    next_due_date = @dueDate
-                                where cpp_id = @cppId",
-                                new { cppId, dueDate });
-                        }
-                        else
-                        {
-                            await conn.ExecuteAsync(@"
-                                update msa.control_process_parameters
-                                set next_due_date_attribute = @dueDate,
-                                    next_due_date = @dueDate
-                                where cpp_id = @cppId",
-                                new { cppId, dueDate });
-                        }
+                    // 2. Get or Create Control Number
+                    var control = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                        "select control_id from msa.control_numbers where control_no = @controlNo",
+                        new { controlNo });
+
+                    Guid controlId;
+                    if (control == null)
+                    {
+                        controlId = Guid.NewGuid();
+                        await conn.ExecuteAsync(@"
+                            insert into msa.control_numbers (control_id, machine_id, control_no, description, is_active, is_variable)
+                            values (@controlId, @machineId, @controlNo, @controlNo, true, @isVariable)",
+                            new { controlId, machineId, controlNo, isVariable });
+                    }
+                    else
+                    {
+                        controlId = control.control_id;
+                        // ✅ FORCE UPDATE is_variable for existing records to ensure correct UI visibility sync
+                        await conn.ExecuteAsync(@"
+                            update msa.control_numbers
+                            set is_variable = @isVariable
+                            where control_id = @controlId",
+                            new { controlId, isVariable });
+                    }
+
+                    // 3. Get or Create Process
+                    var process = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                        "select process_id from msa.processes where lower(process_name) = lower(@processName)",
+                        new { processName });
+
+                    Guid processId;
+                    if (process == null)
+                    {
+                        processId = Guid.NewGuid();
+                        string processCode = "PRO-" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper();
+                        await conn.ExecuteAsync(@"
+                            insert into msa.processes (process_id, process_code, process_name, is_active)
+                            values (@processId, @processCode, @processName, true)",
+                            new { processId, processCode, processName });
+                    }
+                    else
+                    {
+                        processId = process.process_id;
+                    }
+
+                    // 4. Get or Create Parameter
+                    var parameter = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                        "select parameter_id from msa.parameters where lower(parameter_name) = lower(@parameterName)",
+                        new { parameterName });
+
+                    Guid parameterId;
+                    if (parameter == null)
+                    {
+                        parameterId = Guid.NewGuid();
+                        string parameterCode = "PA-" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper();
+                        await conn.ExecuteAsync(@"
+                            insert into msa.parameters (parameter_id, parameter_code, parameter_name, is_active)
+                            values (@parameterId, @parameterCode, @parameterName, true)",
+                            new { parameterId, parameterCode, parameterName });
+                    }
+                    else
+                    {
+                        parameterId = parameter.parameter_id;
+                    }
+
+                    // 5. Get or Create Control Process Parameter (mapping)
+                    var cpp = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
+                        select cpp_id from msa.control_process_parameters
+                        where control_id = @controlId and process_id = @processId and parameter_id = @parameterId",
+                        new { controlId, processId, parameterId });
+
+                    Guid cppId = cpp != null ? cpp.cpp_id : Guid.NewGuid();
+                    if (cpp == null)
+                    {
+                        await conn.ExecuteAsync(@"
+                            insert into msa.control_process_parameters (cpp_id, control_id, process_id, parameter_id, is_active)
+                            values (@cppId, @controlId, @processId, @parameterId, true)",
+                            new { cppId, controlId, processId, parameterId });
+                    }
+
+                    // 6. Update Due Dates
+                    if (isVariable)
+                    {
+                        await conn.ExecuteAsync(@"
+                            update msa.control_process_parameters
+                            set next_due_date_grr = @dueDate,
+                                next_due_date_linearity = @dueDate,
+                                next_due_date_stability = @dueDate,
+                                next_due_date = @dueDate
+                            where cpp_id = @cppId",
+                            new { cppId, dueDate });
+                    }
+                    else
+                    {
+                        await conn.ExecuteAsync(@"
+                            update msa.control_process_parameters
+                            set next_due_date_attribute = @dueDate,
+                                next_due_date = @dueDate
+                            where cpp_id = @cppId",
+                            new { cppId, dueDate });
                     }
                 }
             }

@@ -34,6 +34,7 @@
             <Button x:Name="MenuParameter" Content="Parameter Management" Margin="5" Click="Parameter_Click"/>
             <Button x:Name="MenuMapping" Content="Control Mapping" Margin="5" Click="Mapping_Click"/>
             <Button x:Name="MenuUser" Content="User Management" Margin="5" Click="User_Click"/>
+            <Button x:Name="MenuApproval" Content="MSA Approval" Margin="5" Click="Approval_Click"/>
 
             <!-- Separator 1 -->
             <Border x:Name="Separator1" Height="4" BorderBrush="White" BorderThickness="0,1,0,1" Margin="5,8,5,8"/>
@@ -81,6 +82,7 @@
 
             <!-- ✅ SUMMARY -->
             <Button x:Name="MenuSummary" Content="Summary - KPI Report" Margin="5" Click="Summary_Click"/>
+            <Button x:Name="MenuMappingSummary" Content="Control Mapping Summary" Margin="5" Click="MappingSummary_Click"/>
 
             <!-- ✅ LOGOUT -->
             <Button Content="Logout" Margin="5" Click="Logout_Click"/>

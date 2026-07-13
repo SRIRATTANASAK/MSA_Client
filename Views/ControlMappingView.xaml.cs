@@ -221,10 +221,10 @@ namespace MSA_Client.Views
                 {
                     GrrLabel.Visibility = Visibility.Visible;
                     NextDueDatePicker.Visibility = Visibility.Visible;
-                    LinearityLabel.Visibility = Visibility.Collapsed;
-                    LinearityDueDatePicker.Visibility = Visibility.Collapsed;
-                    StabilityLabel.Visibility = Visibility.Collapsed;
-                    StabilityDueDatePicker.Visibility = Visibility.Collapsed;
+                    LinearityLabel.Visibility = Visibility.Visible;
+                    LinearityDueDatePicker.Visibility = Visibility.Visible;
+                    StabilityLabel.Visibility = Visibility.Visible;
+                    StabilityDueDatePicker.Visibility = Visibility.Visible;
 
                     AttributeLabel.Visibility = Visibility.Collapsed;
                     AttributeDueDatePicker.Visibility = Visibility.Collapsed;
@@ -437,8 +437,8 @@ namespace MSA_Client.Views
                 if (isVariable)
                 {
                     nextDueDateGrr = NextDueDatePicker.SelectedDate;
-                    nextDueDateLinearity = NextDueDatePicker.SelectedDate;
-                    nextDueDateStability = NextDueDatePicker.SelectedDate;
+                    nextDueDateLinearity = LinearityDueDatePicker.SelectedDate;
+                    nextDueDateStability = StabilityDueDatePicker.SelectedDate;
                 }
                 else
                 {

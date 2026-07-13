@@ -82,7 +82,7 @@
 
             <!-- ===== Labels Row 2 ===== -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Data Type" FontSize="12" Margin="0,0,0,4"/>
-            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GrrLabel" Text="Next Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GrrLabel" Text="GRR Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="2" x:Name="AttributeLabel" Text="Attribute Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="4" x:Name="LinearityLabel" Text="Linearity Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock Grid.Row="2" Grid.Column="6" x:Name="StabilityLabel" Text="Stability Due Date" FontSize="12" Margin="0,0,0,4" Visibility="Collapsed"/>
