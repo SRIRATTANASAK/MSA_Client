@@ -4,6 +4,7 @@ using System.Data;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Text.Json;
 using MSA_Client.Models;
 using MSA_Client.Services;
 using System.Windows.Media;
@@ -18,12 +19,12 @@ namespace MSA_Client.Views
     public partial class MSAEvaluationWindow : Window
     {
         private readonly AuthService _auth = new();
-        private readonly User _user;
-        private readonly Machine _machine;
-        private readonly Process _process;
-        private readonly Parameter _parameter;
-        private readonly string _studyType;
-        private readonly int _nextDueMonths;
+        private User _user = null!;
+        private Machine _machine = null!;
+        private Process _process = null!;
+        private Parameter _parameter = null!;
+        private string _studyType = null!;
+        private int _nextDueMonths;
         private ControlProcessParameter? _currentMapping;
         private DateTime _newNextDueDate;
         
@@ -48,6 +49,17 @@ namespace MSA_Client.Views
         private double _scrollDirX;
         private double _scrollDirY;
 
+        private Guid? _loadedStudyId;
+
+        public MSAEvaluationWindow(Guid studyId)
+        {
+            InitializeComponent();
+            _loadedStudyId = studyId;
+
+            InitializeEdgeScrollTimer();
+            Loaded += MSAEvaluationWindow_LoadedForView;
+        }
+
         public MSAEvaluationWindow(User user, Machine machine, Process process, Parameter parameter, string studyType, int nextDueMonths)
         {
             InitializeComponent();
@@ -62,6 +74,446 @@ namespace MSA_Client.Views
             InitializeEdgeScrollTimer();
         }
 
+        private async void MSAEvaluationWindow_LoadedForView(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+                await conn.OpenAsync();
+
+                // 1. Load study info
+                var study = await conn.QueryFirstOrDefaultAsync<dynamic>(
+                    @"select 
+                        study_id, study_type, created_by, created_date, next_due_months, next_due_date,
+                        operators_count, parts_count, trials_count, result_summary::text, comments,
+                        machine_id, process_id, parameter_id
+                      from msa.studies
+                      where study_id = @studyId",
+                    new { studyId = _loadedStudyId }
+                );
+
+                if (study == null)
+                {
+                    MessageBox.Show("ไม่พบข้อมูลรายงานที่ต้องการเปิด", "ข้อผิดพลาด", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Close();
+                    return;
+                }
+
+                string studyTypeDb = study.study_type;
+                _studyType = studyTypeDb switch
+                {
+                    "GRR_XBAR_R" => "Gage R&R (Xbar-R)",
+                    "GRR_ANOVA" => "Gage R&R (ANOVA)",
+                    "ATTRIBUTE" => "Attribute Agreement",
+                    "LINEARITY_BIAS" => "Linearity & Bias Study",
+                    "STABILITY" => "Stability Study",
+                    _ => "Gage R&R (Xbar-R)"
+                };
+
+                _nextDueMonths = study.next_due_months ?? 12;
+                _newNextDueDate = study.next_due_date ?? DateTime.Now;
+
+                // Load Machine, Process, Parameter
+                var m = await conn.QueryFirstOrDefaultAsync<Machine>(
+                    "select machine_id as MachineId, machine_code as MachineCode, machine_name as MachineName from msa.machines where machine_id = @id", new { id = study.machine_id });
+                var proc = await conn.QueryFirstOrDefaultAsync<Process>(
+                    "select process_id as ProcessId, process_name as ProcessName from msa.processes where process_id = @id", new { id = study.process_id });
+                var paramObj = await conn.QueryFirstOrDefaultAsync<Parameter>(
+                    "select parameter_id as ParameterId, parameter_name as ParameterName from msa.parameters where parameter_id = @id", new { id = study.parameter_id });
+
+                _machine = m ?? new Machine();
+                _process = proc ?? new Process();
+                _parameter = paramObj ?? new Parameter();
+                _user = new User { Username = study.created_by ?? "unknown" };
+
+                // Setup header texts
+                StudyTitleText.Text = $"{_studyType} Report & Graphical Summary";
+                StudyDetailsText.Text = $"Machine: {_machine.MachineCode} | Process: {_process.ProcessName} | Parameter: {_parameter.ParameterName}";
+                TimestampText.Text = $"Performdate: {DateToEnglishFormatConverter.Format(study.created_date)}";
+                NextDueText.Text = $"Next Due: {_nextDueMonths} Months ({DateToEnglishFormatConverter.Format(_newNextDueDate)})";
+
+                DateTime? studyDueDate = null;
+                if (study.next_due_date != null)
+                {
+                    studyDueDate = ((DateTime)study.next_due_date).AddMonths(-_nextDueMonths);
+                }
+
+                DueDateText.Text = $"Due Date: {DateToEnglishFormatConverter.Format(studyDueDate)}";
+                NextDueDateText.Text = $"Next Due Date: {DateToEnglishFormatConverter.Format(study.next_due_date)}";
+
+                if (study.comments != null)
+                {
+                    TxtComment.Text = study.comments.ToString();
+                }
+
+                // Hide edit panel / buttons / inputs since we are in read-only / view mode
+                BtnCalculateResults.Visibility = Visibility.Collapsed;
+                BtnSubmitForApproval.Visibility = Visibility.Collapsed;
+                ImportExcelBtn.Visibility = Visibility.Collapsed;
+                ExportTemplateBtn.Visibility = Visibility.Collapsed;
+                
+                // Disable controls
+                OperatorCountBox.IsEnabled = false;
+                PartCountBox.IsEnabled = false;
+                TrialCountBox.IsEnabled = false;
+                SpecsCard.IsEnabled = false;
+                CommentCard.IsEnabled = false;
+                AppraisersCard.IsEnabled = false;
+                ProcessMedianPanel.Visibility = Visibility.Collapsed;
+                CalcMedianBtn.Visibility = Visibility.Collapsed;
+
+                // Load data grid according to study type
+                if (_studyType == "Linearity & Bias Study")
+                {
+                    OperatorPanel.Visibility = Visibility.Collapsed;
+                    StudySetupCard.Visibility = Visibility.Visible;
+                    CommentCard.Visibility = Visibility.Visible;
+
+                    int parts = study.parts_count ?? 11;
+                    int trials = study.trials_count ?? 12;
+                    PartCountBox.Text = parts.ToString();
+                    TrialCountBox.Text = trials.ToString();
+
+                    // Reconstruct DataTable
+                    _dataTable = new DataTable();
+                    _dataTable.Columns.Add("Trials", typeof(string));
+                    for (int p = 1; p <= parts; p++)
+                    {
+                        _dataTable.Columns.Add($"{p}", typeof(object));
+                    }
+
+                    // Query measurements
+                    var measurements = (await conn.QueryAsync<dynamic>(
+                        @"select part_no, trial_no, reference_value, measured_value
+                          from msa.study_measurements
+                          where study_id = @studyId
+                          order by part_no, trial_no",
+                        new { studyId = _loadedStudyId }
+                    )).ToList();
+
+                    // Trials rows
+                    for (int t = 1; t <= trials; t++)
+                    {
+                        var row = _dataTable.NewRow();
+                        row["Trials"] = $"{t}";
+                        for (int p = 1; p <= parts; p++)
+                        {
+                            var mItem = measurements.FirstOrDefault(me => me.part_no == p && me.trial_no == t);
+                            row[$"{p}"] = mItem != null ? Convert.ToDouble(mItem.measured_value) : 0.0;
+                        }
+                        _dataTable.Rows.Add(row);
+                    }
+
+                    // Observed Average row
+                    var avgRow = _dataTable.NewRow();
+                    avgRow["Trials"] = "Observed Average";
+                    for (int p = 1; p <= parts; p++) avgRow[$"{p}"] = 0.0;
+                    _dataTable.Rows.Add(avgRow);
+
+                    // Reference Value row
+                    var refRow = _dataTable.NewRow();
+                    refRow["Trials"] = "Reference Value, x";
+                    for (int p = 1; p <= parts; p++)
+                    {
+                        var mItem = measurements.FirstOrDefault(me => me.part_no == p);
+                        refRow[$"{p}"] = mItem != null ? Convert.ToDouble(mItem.reference_value) : 0.0;
+                    }
+                    _dataTable.Rows.Add(refRow);
+
+                    // Calculated rows
+                    string[] calcRows = { "Bias, y", "Std Dev, \u03c3_repeatability", "Std Err, \u03c3_b", "test statistic, t", "p-value", "95% Upper Bounds", "95% Lower Bounds" };
+                    foreach (var cr in calcRows)
+                    {
+                        var r = _dataTable.NewRow();
+                        r["Trials"] = cr;
+                        for (int p = 1; p <= parts; p++) r[$"{p}"] = 0.0;
+                        _dataTable.Rows.Add(r);
+                    }
+
+                    var resRow = _dataTable.NewRow();
+                    resRow["Trials"] = "Bias Results";
+                    for (int p = 1; p <= parts; p++) resRow[$"{p}"] = "N/A";
+                    _dataTable.Rows.Add(resRow);
+                }
+                else if (_studyType == "Gage R&R (Xbar-R)" || _studyType == "Gage R&R (ANOVA)")
+                {
+                    int parts = study.parts_count ?? 10;
+                    int trials = study.trials_count ?? 3;
+                    int operators = study.operators_count ?? 3;
+
+                    PartCountBox.Text = parts.ToString();
+                    TrialCountBox.Text = trials.ToString();
+                    OperatorCountBox.Text = operators.ToString();
+
+                    // Load measurements
+                    var measurements = (await conn.QueryAsync<dynamic>(
+                        @"select operator_name, part_no, trial_no, reference_value, measured_value
+                          from msa.study_measurements
+                          where study_id = @studyId
+                          order by operator_name, part_no, trial_no",
+                        new { studyId = _loadedStudyId }
+                    )).ToList();
+
+                    // Find operator names
+                    var opNames = measurements
+                        .Select(m => (string)(m.operator_name?.ToString() ?? ""))
+                        .Where(n => !string.IsNullOrEmpty(n))
+                        .Distinct()
+                        .OrderBy(n => n)
+                        .ToList();
+
+                    while (opNames.Count < operators)
+                    {
+                        opNames.Add($"Operator#{opNames.Count + 1}");
+                    }
+
+                    _operatorNames.Clear();
+                    _operatorNames.AddRange(opNames);
+
+                    // Reconstruct DataTable
+                    _dataTable = new DataTable();
+                    _dataTable.Columns.Add("Parts", typeof(string));
+                    for (int o = 1; o <= opNames.Count; o++)
+                    {
+                        for (int t = 1; t <= trials; t++)
+                        {
+                            _dataTable.Columns.Add($"Setup #{o}_Trial {t}", typeof(double));
+                        }
+                        _dataTable.Columns.Add($"Setup #{o}_Range", typeof(double));
+                    }
+
+                    for (int p = 1; p <= parts; p++)
+                    {
+                        var row = _dataTable.NewRow();
+                        row["Parts"] = $"Part {p}";
+                        for (int o = 1; o <= opNames.Count; o++)
+                        {
+                            string opName = opNames[o - 1];
+                            for (int t = 1; t <= trials; t++)
+                            {
+                                var mItem = measurements.FirstOrDefault(me => me.operator_name == opName && me.part_no == p && me.trial_no == t);
+                                row[$"Setup #{o}_Trial {t}"] = mItem != null ? Convert.ToDouble(mItem.measured_value) : 0.0;
+                            }
+                            row[$"Setup #{o}_Range"] = 0.0;
+                        }
+                        _dataTable.Rows.Add(row);
+                    }
+
+                    // Add Median and Mean rows
+                    var medianRow = _dataTable.NewRow();
+                    medianRow["Parts"] = "Median";
+                    for (int c = 1; c < _dataTable.Columns.Count; c++) medianRow[c] = 0.0;
+                    _dataTable.Rows.Add(medianRow);
+
+                    var meanRow = _dataTable.NewRow();
+                    meanRow["Parts"] = "Mean";
+                    for (int c = 1; c < _dataTable.Columns.Count; c++) meanRow[c] = 0.0;
+                    _dataTable.Rows.Add(meanRow);
+
+                    // Build grouped header
+                    _ = Dispatcher.BeginInvoke(new Action(() => BuildCustomHeaders(opNames.Count, trials)),
+                        System.Windows.Threading.DispatcherPriority.Loaded);
+                }
+                else if (_studyType == "Stability Study")
+                {
+                    OperatorPanel.Visibility = Visibility.Collapsed;
+                    PartPanel.Visibility = Visibility.Collapsed;
+                    TrialPanel.Visibility = Visibility.Collapsed;
+                    StudySetupCard.Visibility = Visibility.Collapsed;
+                    SpecsCard.Visibility = Visibility.Collapsed;
+                    CommentCard.Visibility = Visibility.Collapsed;
+                    StabilityMetadataCard.Visibility = Visibility.Collapsed;
+                    StabilityLimitsCard.Visibility = Visibility.Collapsed; // Hide input card
+                    ActionsCard.Visibility = Visibility.Collapsed;
+
+                    int trials = study.trials_count ?? 5;
+                    PartCountBox.Text = (study.parts_count ?? 1).ToString();
+                    TrialCountBox.Text = trials.ToString();
+
+                    // Reconstruct DataTable
+                    _dataTable = new DataTable();
+                    _dataTable.Columns.Add("Subgroup_No", typeof(int));
+                    _dataTable.Columns.Add("Sample_Time", typeof(DateTime));
+                    for (int t = 1; t <= trials; t++)
+                    {
+                        _dataTable.Columns.Add($"Trial {t}", typeof(double));
+                    }
+                    _dataTable.Columns.Add("Average", typeof(double));
+                    _dataTable.Columns.Add("Range", typeof(double));
+                    _dataTable.Columns.Add("Results", typeof(string));
+                    _dataTable.Columns.Add("CL_X", typeof(double));
+                    _dataTable.Columns.Add("UCL_X", typeof(double));
+                    _dataTable.Columns.Add("LCL_X", typeof(double));
+                    _dataTable.Columns.Add("CL_R", typeof(double));
+                    _dataTable.Columns.Add("UCL_R", typeof(double));
+                    _dataTable.Columns.Add("LCL_R", typeof(double));
+                    _dataTable.Columns.Add("Comment", typeof(string));
+
+                    var rows = (await conn.QueryAsync<dynamic>(
+                        @"select subgroup_no, sample_time, measured_value, cl_x, ucl_x, lcl_x, cl_r, ucl_r, lcl_r, trial_no, comment
+                          from msa.study_stability_data 
+                          where study_id = @studyId 
+                          order by subgroup_no, coalesce(trial_no, 1)",
+                        new { studyId = _loadedStudyId })).ToList();
+
+                    if (rows.Count > 0)
+                    {
+                        var groups = rows
+                            .GroupBy(r => new { SubgroupNo = (int)r.subgroup_no, SampleTime = (DateTime)r.sample_time })
+                            .OrderBy(g => g.Key.SubgroupNo)
+                            .ToList();
+
+                        foreach (var g in groups)
+                        {
+                            var newRow = _dataTable.NewRow();
+                            newRow["Subgroup_No"] = g.Key.SubgroupNo;
+                            newRow["Sample_Time"] = g.Key.SampleTime;
+                            
+                            var vals = g.OrderBy(r => r.trial_no != null ? (int)r.trial_no : 1).ToList();
+                            for (int t = 1; t <= trials; t++)
+                            {
+                                if (t - 1 < vals.Count)
+                                    newRow[$"Trial {t}"] = Convert.ToDouble(vals[t - 1].measured_value);
+                            }
+                            
+                            var first = vals.FirstOrDefault();
+                            if (first != null)
+                            {
+                                newRow["CL_X"] = first.cl_x != null ? Convert.ToDouble(first.cl_x) : 0.0;
+                                newRow["UCL_X"] = first.ucl_x != null ? Convert.ToDouble(first.ucl_x) : 0.0;
+                                newRow["LCL_X"] = first.lcl_x != null ? Convert.ToDouble(first.lcl_x) : 0.0;
+                                newRow["CL_R"] = first.cl_r != null ? Convert.ToDouble(first.cl_r) : 0.0;
+                                newRow["UCL_R"] = first.ucl_r != null ? Convert.ToDouble(first.ucl_r) : 0.0;
+                                newRow["LCL_R"] = first.lcl_r != null ? Convert.ToDouble(first.lcl_r) : 0.0;
+                                newRow["Comment"] = first.comment?.ToString() ?? "";
+                            }
+                            _dataTable.Rows.Add(newRow);
+                        }
+                    }
+                }
+                else if (_studyType == "Attribute Agreement")
+                {
+                    int operators = study.operators_count ?? 3;
+                    int parts = study.parts_count ?? 50;
+                    int trials = study.trials_count ?? 3;
+
+                    OperatorCountBox.Text = operators.ToString();
+                    PartCountBox.Text = parts.ToString();
+                    TrialCountBox.Text = trials.ToString();
+                    StudySetupCard.Visibility = Visibility.Visible;
+                    SpecsCard.Visibility = Visibility.Collapsed;
+                    ProcessMedianPanel.Visibility = Visibility.Collapsed;
+                    CalcMedianBtn.Visibility = Visibility.Collapsed;
+
+                    _dataTable = new DataTable();
+                    _dataTable.Columns.Add("Parts", typeof(string));
+                    _dataTable.Columns.Add("Reference", typeof(double));
+
+                    // Load measurements
+                    var measurements = (await conn.QueryAsync<dynamic>(
+                        @"select operator_name, part_no, trial_no, reference_value, measured_value
+                          from msa.study_measurements
+                          where study_id = @studyId
+                          order by operator_name, part_no, trial_no",
+                        new { studyId = _loadedStudyId }
+                    )).ToList();
+
+                    // Find operator names
+                    var opNames = measurements
+                        .Select(m => (string)(m.operator_name?.ToString() ?? ""))
+                        .Where(n => !string.IsNullOrEmpty(n))
+                        .Distinct()
+                        .OrderBy(n => n)
+                        .Cast<string>()
+                        .ToList();
+
+                    _operatorNames.Clear();
+                    _operatorNames.AddRange(opNames);
+                    while (_operatorNames.Count < operators)
+                    {
+                        _operatorNames.Add($"Appraiser {_operatorNames.Count + 1}");
+                    }
+
+                    // Build column headers
+                    for (int o = 1; o <= operators; o++)
+                    {
+                        string opName = _operatorNames[o - 1];
+                        for (int t = 1; t <= trials; t++)
+                        {
+                            _dataTable.Columns.Add($"{opName}_Trial {t}", typeof(double));
+                        }
+                    }
+
+                    for (int p = 1; p <= parts; p++)
+                    {
+                        var row = _dataTable.NewRow();
+                        row["Parts"] = $"{p}";
+                        
+                        var pMeas = measurements.Where(me => me.part_no == p).ToList();
+                        var firstMeas = pMeas.FirstOrDefault();
+                        row["Reference"] = firstMeas != null ? Convert.ToDouble(firstMeas.reference_value) : 0.0;
+
+                        for (int o = 1; o <= operators; o++)
+                        {
+                            string opName = _operatorNames[o - 1];
+                            var opMeas = pMeas.Where(me => me.operator_name == opName).OrderBy(me => me.trial_no).ToList();
+                            for (int t = 1; t <= trials; t++)
+                            {
+                                if (t - 1 < opMeas.Count)
+                                {
+                                    row[$"{opName}_Trial {t}"] = Convert.ToDouble(opMeas[t - 1].measured_value);
+                                }
+                                else
+                                {
+                                    row[$"{opName}_Trial {t}"] = 0.0;
+                                }
+                            }
+                        }
+                        _dataTable.Rows.Add(row);
+                    }
+                }
+
+                // Bind and Calculate
+                if (DataGridTemplate != null && _dataTable != null)
+                {
+                    DataGridTemplate.ItemsSource = _dataTable.DefaultView;
+                    DataGridTemplate.IsReadOnly = true;
+                }
+
+                // Load specification limit values from JSON
+                if (study.result_summary != null)
+                {
+                    string rs = study.result_summary.ToString();
+                    using var doc = JsonDocument.Parse(rs);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("SpecType", out var stProp))
+                    {
+                        string specType = stProp.GetString() ?? "Two-sided";
+                        foreach (ComboBoxItem item in SpecTypeBox.Items)
+                        {
+                            if (item.Content?.ToString() == specType)
+                            {
+                                SpecTypeBox.SelectedItem = item;
+                                break;
+                            }
+                        }
+                    }
+                    if (root.TryGetProperty("USL", out var uslProp)) UslBox.Text = uslProp.ToString();
+                    if (root.TryGetProperty("LSL", out var lslProp)) LslBox.Text = lslProp.ToString();
+                    if (root.TryGetProperty("Target", out var tProp)) TargetBox.Text = tProp.ToString();
+                    if (root.TryGetProperty("Median", out var mProp)) MedianBox.Text = mProp.ToString();
+                }
+
+                // Run calculations
+                Calculate_Click(this, new RoutedEventArgs());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading report: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Close();
+            }
+        }
+
         private void InitializeEdgeScrollTimer()
         {
             _edgeScrollTimer = new System.Windows.Threading.DispatcherTimer();
@@ -73,7 +525,7 @@ namespace MSA_Client.Views
         {
             StudyTitleText.Text = $"{_studyType} Data Collection";
             StudyDetailsText.Text = $"Machine: {_machine.MachineCode} | Process: {_process.ProcessName} | Parameter: {_parameter.ParameterName}";
-            TimestampText.Text = $"Performdate: {DateTime.Now:dd-MM-yyyy}";
+            TimestampText.Text = $"Performdate: {DateToEnglishFormatConverter.Format(DateTime.Now)}";
             NextDueText.Text = $"Next Due: {_nextDueMonths} Months";
 
             await LoadMappingAndSetDatesAsync();
@@ -202,13 +654,13 @@ namespace MSA_Client.Views
                 }
 
                 // Show "Due Date"
-                DueDateText.Text = $"Due Date: {(dueMappingDate.HasValue ? dueMappingDate.Value.ToString("dd-MM-yyyy") : "-")}";
+                DueDateText.Text = $"Due Date: {DateToEnglishFormatConverter.Format(dueMappingDate)}";
 
                 // Calculate new Next Due Date
                 _newNextDueDate = (dueMappingDate ?? DateTime.Today).AddMonths(_nextDueMonths);
 
                 // Show new Next Due Date
-                NextDueDateText.Text = $"Next Due Date: {_newNextDueDate:dd-MM-yyyy}";
+                NextDueDateText.Text = $"Next Due Date: {DateToEnglishFormatConverter.Format(_newNextDueDate)}";
 
                 // Also update MetaNextDueBox if visible (Stability Study)
                 if (MetaNextDueBox != null)
@@ -2217,10 +2669,6 @@ namespace MSA_Client.Views
                         if (summary.ContainsKey("AnovaRowsWith"))
                         {
                             AnovaGrid.ItemsSource = summary["AnovaRowsWith"] as List<AnovaRowItem>;
-                        }
-                        if (summary.ContainsKey("AnovaRowsWithout"))
-                        {
-                            AnovaGridWithout.ItemsSource = summary["AnovaRowsWithout"] as List<AnovaRowItem>;
                         }
                     }
                     else

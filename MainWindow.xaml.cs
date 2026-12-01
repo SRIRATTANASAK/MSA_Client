@@ -99,6 +99,7 @@ namespace MSA_Client
             MenuMapping.Visibility = Visibility.Visible;
             MenuUser.Visibility = Visibility.Visible;
             MenuApproval.Visibility = Visibility.Visible;
+            MenuDataManagement.Visibility = Visibility.Visible;
             Separator1.Visibility = Visibility.Visible;
 
             MenuGRRGroup.Visibility = Visibility.Visible;
@@ -118,6 +119,7 @@ namespace MSA_Client
             MenuMapping.Visibility = Visibility.Collapsed;
             MenuUser.Visibility = Visibility.Collapsed;
             MenuApproval.Visibility = Visibility.Collapsed;
+            MenuDataManagement.Visibility = Visibility.Collapsed;
             Separator1.Visibility = Visibility.Collapsed;
 
             MenuGRRGroup.Visibility = Visibility.Collapsed;
@@ -184,6 +186,13 @@ namespace MSA_Client
         private void Approval_Click(object sender, RoutedEventArgs e)
         {
             var view = new MSAApprovalView();
+            view.InitRole(_currentUser);
+            MainContent.Content = view;
+        }
+
+        private void DataManagement_Click(object sender, RoutedEventArgs e)
+        {
+            var view = new DataManagementView();
             view.InitRole(_currentUser);
             MainContent.Content = view;
         }

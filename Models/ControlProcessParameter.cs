@@ -47,19 +47,11 @@ public class ControlProcessParameter
     public bool IsSelected { get; set; }
     public string DataTypeDisplay => IsVariable ? "Variable" : "Attribute";
 
-    public string GrrDueDisplay => NextDueDateGrr.HasValue 
-        ? NextDueDateGrr.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
-        : "-";
+    public string GrrDueDisplay => MSA_Client.Views.DateToEnglishFormatConverter.Format(NextDueDateGrr);
 
-    public string LinearityDueDisplay => NextDueDateLinearity.HasValue 
-        ? NextDueDateLinearity.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
-        : "-";
+    public string LinearityDueDisplay => MSA_Client.Views.DateToEnglishFormatConverter.Format(NextDueDateLinearity);
 
-    public string StabilityDueDisplay => NextDueDateStability.HasValue 
-        ? NextDueDateStability.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
-        : "-";
+    public string StabilityDueDisplay => MSA_Client.Views.DateToEnglishFormatConverter.Format(NextDueDateStability);
 
-    public string AttributeDueDisplay => NextDueDateAttribute.HasValue 
-        ? NextDueDateAttribute.Value.ToString("MMM d,yyyy", System.Globalization.CultureInfo.InvariantCulture) 
-        : "-";
+    public string AttributeDueDisplay => MSA_Client.Views.DateToEnglishFormatConverter.Format(NextDueDateAttribute);
 }

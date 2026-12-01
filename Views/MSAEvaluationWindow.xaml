@@ -170,6 +170,13 @@
                                 <TextBox x:Name="TrialCountBox" Text="3" Width="90" Height="26" Margin="0,4,0,0" VerticalContentAlignment="Center" Padding="5,0"/>
                             </StackPanel>
                         </StackPanel>
+                        <!-- Group Comment: Comment (Visible for Gage R&R, Linearity & Bias, and Attribute Agreement) -->
+                        <Border x:Name="CommentCard" Margin="0,20,0,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="Comment" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                                <TextBox x:Name="TxtComment" Text="" Width="390" Height="68" Margin="0,4,0,0" HorizontalAlignment="Left" VerticalContentAlignment="Top" Padding="5" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -322,13 +329,7 @@
                     </StackPanel>
                 </Border>
  
-                <!-- Group Comment: Comment (Visible for Gage R&R, Linearity & Bias, and Attribute Agreement) -->
-                <Border x:Name="CommentCard" Margin="0,0,20,8" Visibility="Collapsed">
-                    <StackPanel Orientation="Vertical">
-                        <TextBlock Text="Comment" FontSize="11" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,8"/>
-                        <TextBox x:Name="TxtComment" Text="" Width="300" Height="68" Margin="0,4,0,0" VerticalContentAlignment="Top" Padding="5" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
-                    </StackPanel>
-                </Border>
+
             </WrapPanel>
         </Border>
 
@@ -826,19 +827,7 @@
                         <Border x:Name="AnovaTableCard" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,15" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock x:Name="AnovaTitleText" Text="Two-Way ANOVA Table With Interaction" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,0,0,5"/>
-                                <DataGrid x:Name="AnovaGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0" Margin="0,0,0,15">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="150"/>
-                                        <DataGridTextColumn Header="DF" Binding="{Binding DF}" Width="60"/>
-                                        <DataGridTextColumn Header="SS" Binding="{Binding SS, StringFormat=\{0:F4\}}" Width="100"/>
-                                        <DataGridTextColumn Header="MS" Binding="{Binding MS, StringFormat=\{0:F5\}}" Width="100"/>
-                                        <DataGridTextColumn Header="F" Binding="{Binding F}" Width="80"/>
-                                        <DataGridTextColumn Header="P" Binding="{Binding P}" Width="80"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-
-                                <TextBlock x:Name="AnovaTitleTextWithout" Text="Two-Way ANOVA Table Without Interaction" FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" Margin="0,10,0,5"/>
-                                <DataGrid x:Name="AnovaGridWithout" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0">
+                                <DataGrid x:Name="AnovaGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" GridLinesVisibility="Horizontal" Background="White" BorderThickness="0" Margin="0,0,0,0">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="150"/>
                                         <DataGridTextColumn Header="DF" Binding="{Binding DF}" Width="60"/>
@@ -1054,8 +1043,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <Button Content="Export to Excel" Width="130" Height="30" Margin="0,0,10,0" Click="ExportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Import from Excel" Width="140" Height="30" Click="ImportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button x:Name="ExportTemplateBtn" Content="Export to Excel" Width="130" Height="30" Margin="0,0,10,0" Click="ExportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button x:Name="ImportExcelBtn" Content="Import from Excel" Width="140" Height="30" Click="ImportExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnCalculateResults" Content="Calculate Results" Width="130" Height="30" Margin="0,0,10,0" Click="Calculate_Click" Style="{StaticResource AddButtonStyle}"/>

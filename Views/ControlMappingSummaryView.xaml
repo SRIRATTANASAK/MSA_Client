@@ -3,11 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:MSA_Client.Views"
              mc:Ignorable="d"
              Background="White" d:DesignHeight="700" d:DesignWidth="1100"
              x:Name="self">
 
     <UserControl.Resources>
+        <views:DateToEnglishFormatConverter x:Key="DateToEnglishFormatConverter"/>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
     </UserControl.Resources>
 
@@ -223,7 +225,7 @@
                                           HeadersVisibility="Column"
                                           MouseDoubleClick="HistoryGrid_MouseDoubleClick">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Date" Binding="{Binding CreatedDate, StringFormat=\{0:yyyy-MM-dd\}}" Width="85"/>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding CreatedDate, Converter={StaticResource DateToEnglishFormatConverter}}" Width="85"/>
                                         <DataGridTextColumn Header="Type" Binding="{Binding StudyType}" Width="100"/>
                                         <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="80"/>
                                         <DataGridTextColumn Header="Results" Binding="{Binding DisplayResult}" Width="*"/>
@@ -244,7 +246,7 @@
                                           BorderThickness="1"
                                           HeadersVisibility="Column">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Time" Binding="{Binding ActionAt, StringFormat=\{0:yyyy-MM-dd HH:mm\}}" Width="110"/>
+                                        <DataGridTextColumn Header="Time" Binding="{Binding ActionAt, Converter={StaticResource DateToEnglishFormatConverter}, ConverterParameter=DateTime}" Width="110"/>
                                         <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="70"/>
                                         <DataGridTextColumn Header="User" Binding="{Binding Username}" Width="*"/>
                                     </DataGrid.Columns>

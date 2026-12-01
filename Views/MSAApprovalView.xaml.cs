@@ -17,6 +17,12 @@ namespace MSA_Client.Views
         private readonly EmailService _email = new();
         private User _currentUser = new();
 
+        private int _currentPage = 1;
+        private int _totalPages = 1;
+        private int _totalItems = 0;
+        private List<dynamic> _allPendingStudies = new();
+        private Dictionary<Guid, (bool XbarOoc, bool ROoc)> _stabilityMap = new();
+
         public MSAApprovalView()
         {
             InitializeComponent();
@@ -42,16 +48,129 @@ namespace MSA_Client.Views
                         s.next_due_date as NextDueDate,
                         s.result_summary::text as ResultSummary,
                         cn.control_no as ControlNo,
-                        m.machine_name as MachineName
+                        m.machine_name as MachineName,
+                        m.location as Location,
+                        p.process_name as ProcessName,
+                        pa.parameter_name as ParameterName
                       from msa.studies s
                       left join msa.control_numbers cn on cn.machine_id = s.machine_id
                       left join msa.machines m on m.machine_id = s.machine_id
+                      left join msa.processes p on p.process_id = s.process_id
+                      left join msa.parameters pa on pa.parameter_id = s.parameter_id
                       where s.status = 'PENDING'
                       order by s.created_date desc"
                 );
 
-                // Convert to bindable objects
-                var list = pending.Select(p =>
+                _allPendingStudies = pending.ToList();
+                _totalItems = _allPendingStudies.Count;
+
+                // Calculate stability OOC status if there are any stability studies
+                var studyIds = _allPendingStudies.Select(p => (Guid)p.studyid).ToList();
+                _stabilityMap = new Dictionary<Guid, (bool XbarOoc, bool ROoc)>();
+                if (studyIds.Count > 0)
+                {
+                    var stabilityData = await conn.QueryAsync<dynamic>(
+                        @"select 
+                            study_id as StudyId, 
+                            subgroup_no as SubgroupNo, 
+                            measured_value as MeasuredValue, 
+                            ucl_x as UclX, 
+                            lcl_x as LclX, 
+                            ucl_r as UclR, 
+                            lcl_r as LclR 
+                          from msa.study_stability_data 
+                          where study_id = Any(@studyIds)",
+                        new { studyIds = studyIds.ToArray() }
+                    );
+
+                    var stabilityDataList = stabilityData.ToList();
+                    _stabilityMap = stabilityDataList
+                        .GroupBy(d => (Guid)d.studyid)
+                        .ToDictionary(
+                            g => g.Key,
+                            g => {
+                                bool xbarOoc = false;
+                                bool rOoc = false;
+
+                                var subgroups = g.GroupBy(d => (int)d.subgroupno);
+                                foreach (var sg in subgroups)
+                                {
+                                    var first = sg.First();
+                                    double? uclX = first.uclx != null ? Convert.ToDouble(first.uclx) : (double?)null;
+                                    double? lclX = first.lclx != null ? Convert.ToDouble(first.lclx) : (double?)null;
+                                    double? uclR = first.uclr != null ? Convert.ToDouble(first.uclr) : (double?)null;
+                                    double? lclR = first.lclr != null ? Convert.ToDouble(first.lclr) : (double?)null;
+
+                                    List<double> vals = sg.Select(d => Convert.ToDouble(d.measuredvalue)).Cast<double>().ToList();
+                                    if (vals.Count > 0)
+                                    {
+                                        double avg = vals.Average();
+                                        double r = vals.Max() - vals.Min();
+
+                                        if (uclX.HasValue && lclX.HasValue)
+                                        {
+                                            if (avg > uclX.Value || avg < lclX.Value)
+                                                xbarOoc = true;
+                                        }
+                                        if (uclR.HasValue && lclR.HasValue)
+                                        {
+                                            if (r > uclR.Value || r < lclR.Value)
+                                                rOoc = true;
+                                        }
+                                    }
+                                }
+                                return (XbarOoc: xbarOoc, ROoc: rOoc);
+                            }
+                        );
+                }
+
+                _currentPage = 1;
+                UpdatePendingPage();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading pending approvals: " + ex.Message);
+            }
+        }
+
+        private void UpdatePendingPage()
+        {
+            try
+            {
+                int limit = 15; // default
+                if (LimitPendingBox != null && LimitPendingBox.SelectedItem is ComboBoxItem cbiPending)
+                {
+                    string? content = cbiPending.Content?.ToString();
+                    if (content != null)
+                    {
+                        if (content.Equals("All", StringComparison.OrdinalIgnoreCase))
+                            limit = -1;
+                        else if (int.TryParse(content, out int val))
+                            limit = val;
+                    }
+                }
+
+                if (limit <= 0)
+                {
+                    _totalPages = 1;
+                    _currentPage = 1;
+                }
+                else
+                {
+                    _totalPages = (int)Math.Ceiling((double)_totalItems / limit);
+                    if (_totalPages < 1) _totalPages = 1;
+                    if (_currentPage > _totalPages) _currentPage = _totalPages;
+                    if (_currentPage < 1) _currentPage = 1;
+                }
+
+                var pagedList = _allPendingStudies;
+                if (limit > 0)
+                {
+                    int skip = (_currentPage - 1) * limit;
+                    pagedList = _allPendingStudies.Skip(skip).Take(limit).ToList();
+                }
+
+                var list = pagedList.Select(p =>
                 {
                     var item = new PendingStudyItem
                     {
@@ -61,17 +180,62 @@ namespace MSA_Client.Views
                         CreatedDate = p.createddate,
                         NextDueDate = p.nextduedate,
                         ControlNo = p.controlno ?? "-",
-                        MachineName = p.machinename ?? "-"
+                        MachineName = p.machinename ?? "-",
+                        Location = p.location ?? "-",
+                        ProcessName = p.processname ?? "-",
+                        ParameterName = p.parametername ?? "-"
                     };
-                    PopulateBadgeProperties(item, p.resultsummary, p.studytype);
                     return item;
                 }).ToList();
 
+                // Populate badges using the calculated stability map
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var p = pagedList[i];
+                    PopulateBadgeProperties(list[i], p.resultsummary, p.studytype, _stabilityMap);
+                }
+
                 PendingGrid.ItemsSource = list;
+
+                // Update navigation labels and state
+                if (CurrentPageText != null)
+                {
+                    CurrentPageText.Text = $"{_currentPage}/{_totalPages}";
+                }
+                if (TotalItemsText != null)
+                {
+                    TotalItemsText.Text = $"จำนวนข้อมูลทั้งหมด {_totalItems} รายการ";
+                }
+                if (PrevPageBtn != null)
+                {
+                    PrevPageBtn.IsEnabled = _currentPage > 1;
+                }
+                if (NextPageBtn != null)
+                {
+                    NextPageBtn.IsEnabled = _currentPage < _totalPages;
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error loading pending approvals: " + ex.Message);
+                MessageBox.Show("Error updating page: " + ex.Message);
+            }
+        }
+
+        private void PrevPage_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentPage > 1)
+            {
+                _currentPage--;
+                UpdatePendingPage();
+            }
+        }
+
+        private void NextPage_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentPage < _totalPages)
+            {
+                _currentPage++;
+                UpdatePendingPage();
             }
         }
 
@@ -139,7 +303,10 @@ namespace MSA_Client.Views
                         double intercept = GetDouble("Intercept");
                         double pIntercept = GetDouble("pIntercept");
 
-                        return $"Slope: {slope:F2} (p: {pSlope:F2}), Bias: {intercept:F2} (p: {pIntercept:F2})";
+                        string linStatus = pSlope > 0.05 ? "Accept" : "Reject";
+                        string biasStatus = pIntercept > 0.05 ? "Accept" : "Reject";
+
+                        return $"Linearity: {linStatus} (p: {pSlope:F2}), Bias: {biasStatus} (p: {pIntercept:F2})";
                     }
                     else if (studyTypeDb == "STABILITY")
                     {
@@ -164,7 +331,7 @@ namespace MSA_Client.Views
             return json.Replace("{", "").Replace("}", "").Replace("\"", "").Replace("PercentGRR", "%GRR").Replace("LinearityPercent", "Linearity %");
         }
 
-        private void PopulateBadgeProperties(StudyResultItemBase item, string? json, string studyTypeDb)
+        private void PopulateBadgeProperties(StudyResultItemBase item, string? json, string studyTypeDb, Dictionary<Guid, (bool XbarOoc, bool ROoc)>? stabilityMap = null)
         {
             item.ResultSummary = SimplifySummaryJson(json, studyTypeDb);
 
@@ -214,7 +381,7 @@ namespace MSA_Client.Views
                         int ndc = grrSD > 0 ? Math.Max(1, (int)(1.41 * (partToPartSD / grrSD))) : 1;
 
                         item.IsGrr = true;
-                        item.GrrText = $"%Total GR&R: {percentGRR:F2}%";
+                        item.GrrText = "%GR&R";
 
                         if (percentGRR <= 10)
                         {
@@ -232,7 +399,7 @@ namespace MSA_Client.Views
                             item.GrrFg = "#991B1B";
                         }
 
-                        item.NdcText = $"ndc: {ndc}";
+                        item.NdcText = "ndc";
 
                         if (ndc >= 5)
                         {
@@ -242,6 +409,102 @@ namespace MSA_Client.Views
                         else
                         {
                             item.NdcBg = "#FEE2E2";
+                            item.NdcFg = "#991B1B";
+                        }
+                        return;
+                    }
+                    else if (studyTypeDb == "ATTRIBUTE")
+                    {
+                        double refPct = GetDouble("BetweenAppraisersRefPct");
+                        item.GrrText = "%Effe";
+
+                        if (refPct == 100.0)
+                        {
+                            item.GrrBg = "#D1FAE5"; // Green
+                            item.GrrFg = "#065F46";
+                        }
+                        else if (refPct >= 80.0)
+                        {
+                            item.GrrBg = "#FEF3C7"; // Yellow
+                            item.GrrFg = "#92400E";
+                        }
+                        else
+                        {
+                            item.GrrBg = "#FEE2E2"; // Red
+                            item.GrrFg = "#991B1B";
+                        }
+
+                        item.NdcText = "";
+                        return;
+                    }
+                    else if (studyTypeDb == "LINEARITY_BIAS")
+                    {
+                        double pSlope = GetDouble("pSlope");
+                        double pIntercept = GetDouble("pIntercept");
+
+                        bool isLinearityAccept = pSlope > 0.05;
+                        bool isBiasAccept = pIntercept > 0.05;
+
+                        // Bias Badge
+                        item.GrrText = "Bias";
+                        if (isBiasAccept)
+                        {
+                            item.GrrBg = "#D1FAE5"; // Green
+                            item.GrrFg = "#065F46";
+                        }
+                        else
+                        {
+                            item.GrrBg = "#FEE2E2"; // Red
+                            item.GrrFg = "#991B1B";
+                        }
+
+                        // Linearity Badge
+                        item.NdcText = "Line";
+                        if (isLinearityAccept)
+                        {
+                            item.NdcBg = "#D1FAE5"; // Green
+                            item.NdcFg = "#065F46";
+                        }
+                        else
+                        {
+                            item.NdcBg = "#FEE2E2"; // Red
+                            item.NdcFg = "#991B1B";
+                        }
+                        return;
+                    }
+                    else if (studyTypeDb == "STABILITY")
+                    {
+                        bool xbarOoc = false;
+                        bool rOoc = false;
+                        if (stabilityMap != null && stabilityMap.TryGetValue(item.StudyId, out var ooc))
+                        {
+                            xbarOoc = ooc.XbarOoc;
+                            rOoc = ooc.ROoc;
+                        }
+
+                        // Badge 1: Xbar-Bar
+                        item.GrrText = "Xbar-Bar";
+                        if (!xbarOoc)
+                        {
+                            item.GrrBg = "#D1FAE5"; // Green
+                            item.GrrFg = "#065F46";
+                        }
+                        else
+                        {
+                            item.GrrBg = "#FEE2E2"; // Red
+                            item.GrrFg = "#991B1B";
+                        }
+
+                        // Badge 2: R-bar
+                        item.NdcText = "R-bar";
+                        if (!rOoc)
+                        {
+                            item.NdcBg = "#D1FAE5"; // Green
+                            item.NdcFg = "#065F46";
+                        }
+                        else
+                        {
+                            item.NdcBg = "#FEE2E2"; // Red
                             item.NdcFg = "#991B1B";
                         }
                         return;
@@ -296,51 +559,51 @@ namespace MSA_Client.Views
             var selected = PendingGrid.SelectedItems.Cast<PendingStudyItem>().ToList();
             if (selected.Count == 0)
             {
-                MessageBox.Show("กรุณาเลือกรายการที่ต้องการปฏิเสธอย่างน้อย 1 รายการ");
+                MessageBox.Show("กรุณาเลือกรายการที่ต้องการปฏิเสธอย่างน้อย 1 รายการ", "คำแนะนำ", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            string comment = RejectCommentBox.Text.Trim();
-            if (string.IsNullOrEmpty(comment))
+            // Show custom pop-up dialog
+            var dialog = new RejectCommentWindow(selected)
             {
-                MessageBox.Show("กรุณาระบุความคิดเห็นเหตุผลของการปฏิเสธการอนุมัติ (Rejection Comment Required)", "คำแนะนำ", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+                Owner = Window.GetWindow(this)
+            };
 
-            if (MessageBox.Show($"ยืนยันการปฏิเสธอนุมัติ {selected.Count} รายการ?", "ยืนยันการปฏิเสธอนุมัติ", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                return;
-
-            try
+            if (dialog.ShowDialog() == true)
             {
-                await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
-                foreach (var item in selected)
+                try
                 {
-                    await conn.ExecuteAsync(
-                        @"update msa.studies 
-                          set status = 'REJECTED', 
-                              approved_by = @approver, 
-                              approved_date = NOW(),
-                              comments = @comment
-                          where study_id = @studyId",
-                        new { approver = _currentUser.Username, studyId = item.StudyId, comment });
-
-                    try
+                    await using var conn = new NpgsqlConnection(AppConfig.ConnectionString);
+                    foreach (var item in selected)
                     {
-                        await _email.SendEmailAsync(
-                            "creator@company.com",
-                            "MSA Study Rejected Notification",
-                            $"การทำ MSA สำหรับรหัสรายงาน {item.StudyId} ได้รับการตรวจสอบและปฏิเสธโดย Admin ด้วยเหตุผล:\n\n\"{comment}\"\n\nกรุณาทำการแก้ไขส่งใหม่");
-                    }
-                    catch { }
-                }
+                        string comment = dialog.RejectionComments[item.StudyId];
 
-                MessageBox.Show("ปฏิเสธอีเมล์แจ้งเตือนส่งกลับผู้สร้างรายงานเรียบร้อยแล้ว", "สำเร็จ", MessageBoxButton.OK, MessageBoxImage.Information);
-                RejectCommentBox.Clear();
-                LoadPending();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error rejecting: " + ex.Message);
+                        await conn.ExecuteAsync(
+                            @"update msa.studies 
+                              set status = 'REJECTED', 
+                                  approved_by = @approver, 
+                                  approved_date = NOW(),
+                                  comments = @comment
+                              where study_id = @studyId",
+                            new { approver = _currentUser.Username, studyId = item.StudyId, comment });
+
+                        try
+                        {
+                            await _email.SendEmailAsync(
+                                "creator@company.com",
+                                "MSA Study Rejected Notification",
+                                $"การทำ MSA สำหรับรหัสรายงาน {item.StudyId} ได้รับการตรวจสอบและปฏิเสธโดย Admin ด้วยเหตุผล:\n\n\"{comment}\"\n\nกรุณาทำการแก้ไขส่งใหม่");
+                        }
+                        catch { }
+                    }
+
+                    MessageBox.Show("ปฏิเสธอีเมล์แจ้งเตือนส่งกลับผู้สร้างรายงานเรียบร้อยแล้ว", "สำเร็จ", MessageBoxButton.OK, MessageBoxImage.Information);
+                    LoadPending();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error rejecting: " + ex.Message);
+                }
             }
         }
 
@@ -348,52 +611,28 @@ namespace MSA_Client.Views
         {
             if (PendingGrid.SelectedItem is PendingStudyItem selected)
             {
-                double percentGrr = 1.02; // default mock fallback
-                try
+                var viewWindow = new MSAEvaluationWindow(selected.StudyId)
                 {
-                    if (selected.ResultSummary.Contains("%Total GR&R:"))
-                    {
-                        int grrIndex = selected.ResultSummary.IndexOf("%Total GR&R:");
-                        string part = selected.ResultSummary.Substring(grrIndex + 12).Trim();
-                        int spaceIdx = part.IndexOf("%");
-                        if (spaceIdx != -1)
-                        {
-                            string valStr = part.Substring(0, spaceIdx).Trim();
-                            double.TryParse(valStr, out percentGrr);
-                        }
-                    }
-                    else if (selected.ResultSummary.Contains("%GRR:"))
-                    {
-                        int grrIndex = selected.ResultSummary.IndexOf("%GRR:");
-                        string part = selected.ResultSummary.Substring(grrIndex + 5).Trim();
-                        int spaceIdx = part.IndexOf("%");
-                        if (spaceIdx != -1)
-                        {
-                            string valStr = part.Substring(0, spaceIdx).Trim();
-                            double.TryParse(valStr, out percentGrr);
-                        }
-                    }
-                    else if (selected.ResultSummary.Contains("Range:"))
-                    {
-                        int rangeIndex = selected.ResultSummary.IndexOf("Range:");
-                        string part = selected.ResultSummary.Substring(rangeIndex + 6).Trim();
-                        int spaceIdx = part.IndexOf(",");
-                        if (spaceIdx != -1)
-                        {
-                            string valStr = part.Substring(0, spaceIdx).Trim();
-                            double.TryParse(valStr, out percentGrr);
-                        }
-                    }
-                }
-                catch { }
-
-                double grrVal = percentGrr * 0.09357 / 7.13;
-                string details = $"Type: {selected.StudyType} | Created By: {selected.CreatedBy}";
-                string dateStr = selected.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss");
-
-                var reportWin = new MSAReportWindow(selected.StudyId, details, dateStr, grrVal, percentGrr);
-                reportWin.ShowDialog();
+                    Owner = Window.GetWindow(this)
+                };
+                viewWindow.ShowDialog();
             }
+        }
+
+        private void CriteriaLink_Click(object sender, RoutedEventArgs e)
+        {
+            var criteriaWin = new CriteriaWindow
+            {
+                Owner = Window.GetWindow(this)
+            };
+            criteriaWin.ShowDialog();
+        }
+
+        private void LimitPendingBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            _currentPage = 1;
+            if (IsLoaded)
+                UpdatePendingPage();
         }
     }
 }

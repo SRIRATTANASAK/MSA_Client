@@ -734,24 +734,6 @@ namespace MSA_Client.Services
                     }
                     summary["AnovaRowsWith"] = anovaRowsWith;
 
-                    var anovaRowsWithout = new List<AnovaRowItem>();
-                    {
-                        double SS_pooled = SS_equipment + SS_interaction;
-                        double df_pooled = df_equipment + df_interaction;
-                        double MS_pooled = df_pooled > 0 ? SS_pooled / df_pooled : 0;
-
-                        double F_op = MS_pooled > 0 ? MS_op / MS_pooled : 0;
-                        double pValue_op = MsaConstants.F_Probability(F_op, df_op, df_pooled);
-
-                        double F_part = MS_pooled > 0 ? MS_part / MS_pooled : 0;
-                        double pValue_part = MsaConstants.F_Probability(F_part, df_part, df_pooled);
-
-                        anovaRowsWithout.Add(new AnovaRowItem { Source = "Part", DF = (int)df_part, SS = SS_part, MS = MS_part, F = $"{F_part:F3}", P = $"{pValue_part:F3}" });
-                        anovaRowsWithout.Add(new AnovaRowItem { Source = "Operator", DF = (int)df_op, SS = SS_op, MS = MS_op, F = $"{F_op:F3}", P = $"{pValue_op:F3}" });
-                        anovaRowsWithout.Add(new AnovaRowItem { Source = "Repeatability", DF = (int)df_pooled, SS = SS_pooled, MS = MS_pooled, F = "", P = "" });
-                        anovaRowsWithout.Add(new AnovaRowItem { Source = "Total", DF = (int)(totalObs - 1), SS = TSS, MS = 0, F = "", P = "" });
-                    }
-                    summary["AnovaRowsWithout"] = anovaRowsWithout;
                     summary["pValue_interaction"] = pValue_interaction;
                 }
             }

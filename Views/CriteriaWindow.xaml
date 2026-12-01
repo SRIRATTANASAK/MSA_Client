@@ -1,0 +1,190 @@
+<Window x:Class="MSA_Client.Views.CriteriaWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MSA Evaluation Criteria" Height="580" Width="550"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- Header -->
+            <RowDefinition Height="*"/>    <!-- Content scrollable -->
+            <RowDefinition Height="Auto"/> <!-- Footer with close btn -->
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+            <TextBlock Text="MSA Evaluation Criteria" FontSize="20" FontWeight="Bold" Foreground="#1E3A8A"/>
+            <TextBlock Text="Standard guidelines for evaluating Measurement Systems Analysis" FontSize="12" Foreground="#64748B" Margin="0,2,0,0"/>
+        </StackPanel>
+
+        <!-- Content -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,15">
+            <StackPanel>
+                <!-- 1. Gage R&R Criteria -->
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,0,15">
+                    <StackPanel>
+                        <TextBlock Text="1. Gage R&amp;R Study (Variable Data)" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                        
+                        <!-- GRR Table -->
+                        <TextBlock Text="Gage R&amp;R (%GR&amp;R) Guidelines:" FontSize="12" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Row="0" Grid.Column="0" Background="#D1FAE5" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="&lt; 10% (Capable)" Foreground="#065F46" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Acceptable measurement system. Fully capable." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#FEF3C7" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="10% - 30% (Marginal)" Foreground="#92400E" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="May be acceptable based on application importance, cost, etc." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="2" Grid.Column="0" Background="#FEE2E2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="&gt; 30% (Unacceptable)" Foreground="#991B1B" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Needs improvement. Measurement system is not capable." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+                        </Grid>
+
+                        <!-- ndc Table -->
+                        <TextBlock Text="Number of Distinct Categories (ndc) Guidelines:" FontSize="12" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Row="0" Grid.Column="0" Background="#D1FAE5" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="ndc ≥ 5 (Capable)" Foreground="#065F46" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Acceptable resolution for process measurement." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#FEE2E2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="ndc &lt; 5 (Unacceptable)" Foreground="#991B1B" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="System has insufficient resolution. Cannot detect process variation." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Attribute Agreement Analysis -->
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,0,15">
+                    <StackPanel>
+                        <TextBlock Text="2. Attribute Agreement Analysis (Attribute Data)" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                        <TextBlock Text="Appraiser Effectiveness vs. Reference Standard (%Effe):" FontSize="12" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                        
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Row="0" Grid.Column="0" Background="#D1FAE5" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="100% (Acceptable)" Foreground="#065F46" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Full agreement across all appraisers with the reference standard." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#FEF3C7" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="80% - 99% (Marginal)" Foreground="#92400E" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Acceptable for non-critical characteristics. Requires review." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="2" Grid.Column="0" Background="#FEE2E2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="&lt; 80% (Unacceptable)" Foreground="#991B1B" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Unacceptable. System requires appraiser training or specification changes." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Linearity & Bias Criteria -->
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,0,15">
+                    <StackPanel>
+                        <TextBlock Text="3. Linearity &amp; Bias Study" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                        <TextBlock Text="Both Bias and Linearity are evaluated using the p-value: " FontSize="11" Foreground="#475569" Margin="0,0,0,8"/>
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Row="0" Grid.Column="0" Background="#D1FAE5" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="p &gt; 0.05 (Accept)" Foreground="#065F46" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="No statistically significant bias or linearity. System is acceptable." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#FEE2E2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="p ≤ 0.05 (Reject)" Foreground="#991B1B" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Significant bias or linearity issue. Recalibration or correction required." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Stability Study Criteria -->
+                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="15">
+                    <StackPanel>
+                        <TextBlock Text="4. Stability Study (Control Charts)" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                        <TextBlock Text="Stability check on Xbar-bar and R-bar charts:" FontSize="12" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Row="0" Grid.Column="0" Background="#D1FAE5" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="Stable" Foreground="#065F46" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="All points plot inside control limits (UCL &amp; LCL). Acceptable." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+
+                            <Border Grid.Row="1" Grid.Column="0" Background="#FEE2E2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" Margin="0,2">
+                                <TextBlock Text="Out-of-Control" Foreground="#991B1B" FontWeight="Bold" FontSize="11"/>
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Any point plots outside control limits (OOC). Investigation required." VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="#475569"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Button Grid.Row="2" Content="Close" Width="100" Height="30" HorizontalAlignment="Right" Click="CloseButton_Click"
+                Background="#F1F5F9" Foreground="#334155" BorderThickness="0" Cursor="Hand">
+            <Button.Resources>
+                <Style TargetType="Border">
+                    <Setter Property="CornerRadius" Value="4"/>
+                </Style>
+            </Button.Resources>
+        </Button>
+    </Grid>
+</Window>

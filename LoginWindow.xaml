@@ -147,5 +147,7 @@
                     IsDefault="True"
                     Click="Login_Click"/>
         </StackPanel>
+        <Label Content="Laabel" HorizontalAlignment="Left" Height="30" Margin="24,20,0,0" Grid.Row="7" VerticalAlignment="Top" Width="10"/>
+        <TextBlock HorizontalAlignment="Left" Height="30" Margin="39,20,0,0" Grid.Row="7" TextWrapping="Wrap" VerticalAlignment="Top" Width="181"><Run Text="admin"/><LineBreak/><Run Text="admin1314"/></TextBlock>
     </Grid>
 </Window>

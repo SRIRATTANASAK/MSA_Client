@@ -333,28 +333,11 @@ namespace MSA_Client.Views
             var selected = HistoryGrid.SelectedItem as MappingHistoryItem;
             if (selected == null) return;
 
-            // Compute standard values to view report
-            double percentGrr = 1.0;
-            try
+            var viewWindow = new MSAEvaluationWindow(selected.StudyId)
             {
-                if (selected.ResultSummary != null)
-                {
-                    using var doc = JsonDocument.Parse(selected.ResultSummary);
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("PercentGRR", out var grrProp))
-                    {
-                        percentGrr = grrProp.GetDouble();
-                    }
-                }
-            }
-            catch { }
-
-            double grrVal = percentGrr * 0.09357 / 7.13;
-            string details = $"Type: {selected.StudyType}";
-            string dateStr = selected.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss");
-
-            var reportWin = new MSAReportWindow(selected.StudyId, details, dateStr, grrVal, percentGrr);
-            reportWin.ShowDialog();
+                Owner = Window.GetWindow(this)
+            };
+            viewWindow.ShowDialog();
         }
 
         private void ClosePanel_Click(object sender, RoutedEventArgs e)

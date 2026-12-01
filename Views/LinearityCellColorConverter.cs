@@ -59,32 +59,55 @@ namespace MSA_Client.Views
                 }
             }
 
-            if (rowHeader == "p-value")
+            // Highlighting for statistical summary rows (Observed Average, Reference Value, Bias, p-value, bounds, etc.)
+            if (rowHeader == "Observed Average" || 
+                rowHeader == "Reference Value, x" || 
+                rowHeader == "Bias, y" || 
+                rowHeader.Contains("Std Dev") || 
+                rowHeader.Contains("Std Err") || 
+                rowHeader.Contains("test statistic") || 
+                rowHeader == "p-value" || 
+                rowHeader.Contains("95% Upper") || 
+                rowHeader.Contains("95% Lower"))
             {
-                if (colName != "Trials")
+                if (colName == "Trials")
                 {
-                    object cellObj = rowView.Row[colName];
-                    if (cellObj != null && cellObj != DBNull.Value)
+                    return isBackground
+                        ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5F9")) // Slate 100 for row header
+                        : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0F172A")); // Slate 900 for row header text
+                }
+                else
+                {
+                    // Special coloring for p-value cell if < 0.05
+                    if (rowHeader == "p-value")
                     {
-                        double pVal = 0;
-                        bool isValid = false;
-                        if (cellObj is double d)
+                        object cellObj = rowView.Row[colName];
+                        if (cellObj != null && cellObj != DBNull.Value)
                         {
-                            pVal = d;
-                            isValid = true;
-                        }
-                        else
-                        {
-                            isValid = double.TryParse(cellObj.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out pVal);
-                        }
+                            double pVal = 0;
+                            bool isValid = false;
+                            if (cellObj is double d)
+                            {
+                                pVal = d;
+                                isValid = true;
+                            }
+                            else
+                            {
+                                isValid = double.TryParse(cellObj.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out pVal);
+                            }
 
-                        if (isValid && pVal < 0.05)
-                        {
-                            return isBackground 
-                                ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEE2E2")) // light red
-                                : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#991B1B")); // dark red
+                            if (isValid && pVal < 0.05)
+                            {
+                                return isBackground 
+                                    ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEE2E2")) // light red
+                                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#991B1B")); // dark red
+                            }
                         }
                     }
+
+                    return isBackground
+                        ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F8FAFC")) // Slate 50 for statistical data cells
+                        : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#334155")); // Slate 700 for statistical data text
                 }
             }
 

@@ -154,6 +154,53 @@ namespace MSA_Client.Services
                         }
                     }
                 }
+                else if (studyType == "Attribute Agreement")
+                {
+                    int operatorsVal = opCount ?? 1;
+                    int partsVal = partCount ?? 1;
+                    int trialsVal = trialCount ?? 1;
+
+                    for (int o = 1; o <= operatorsVal; o++)
+                    {
+                        string opName = (o - 1 < operatorNames.Count) ? operatorNames[o - 1] : $"Operator {o}";
+                        for (int p = 1; p <= partsVal; p++)
+                        {
+                            var row = dataTable.Rows[p - 1];
+                            double refVal = 0.0;
+                            if (dataTable.Columns.Contains("Reference") && row["Reference"] != DBNull.Value)
+                            {
+                                refVal = Convert.ToDouble(row["Reference"]);
+                            }
+
+                            for (int t = 1; t <= trialsVal; t++)
+                            {
+                                string colName = $"{opName}_Trial {t}";
+                                double measuredValue = 0.0;
+                                if (dataTable.Columns.Contains(colName) && row[colName] != DBNull.Value)
+                                {
+                                    measuredValue = Convert.ToDouble(row[colName]);
+                                }
+
+                                await conn.ExecuteAsync(
+                                    @"insert into msa.study_measurements (
+                                        measurement_id, study_id, operator_name, part_no, trial_no, reference_value, measured_value
+                                    ) values (
+                                        @id, @studyId, @opName, @p, @t, @refVal, @measuredValue
+                                    )",
+                                    new
+                                    {
+                                        id = Guid.NewGuid(),
+                                        studyId,
+                                        opName,
+                                        p,
+                                        t,
+                                        refVal,
+                                        measuredValue
+                                    }, tx);
+                            }
+                        }
+                    }
+                }
                 else // GRR
                 {
                     int operatorsVal = opCount ?? 1;
